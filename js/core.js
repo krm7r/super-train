@@ -13,22 +13,18 @@ function localDayKey(){const d=new Date();return `${d.getFullYear()}-${String(d.
 const safeGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 const safeSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 
-/* ═══════════════════ 🆕 نظام المهام اليومي 3×3 ═══════════════════ */
-/* كل يوم: 3 مجموعات × 3 مهام. كل مجموعة مكتملة ترفع المضاعف الدائم بـ 0.5 */
+/* ═══════════════════ نظام المهام اليومي 3×3 ═══════════════════ */
 const MISSION_SET_DEFS = [
-  /* المجموعة 1 — سهل */
   [
     {type:'distance', target:300, title:'عدّاء مبتدئ', desc:'اقطع 300 متر', reward:40},
     {type:'coins',    target:20,  title:'جامع صغير', desc:'اجمع 20 عملة', reward:40},
     {type:'jumps',    target:10,  title:'قافز', desc:'اقفز 10 مرات', reward:40}
   ],
-  /* المجموعة 2 — متوسط */
   [
     {type:'distance', target:800, title:'عدّاء متمرس', desc:'اقطع 800 متر', reward:70},
     {type:'slides',   target:20,  title:'منزلق محترف', desc:'انزلق 20 مرة', reward:70},
     {type:'coins',    target:50,  title:'جامع ذهب', desc:'اجمع 50 عملة', reward:70}
   ],
-  /* المجموعة 3 — صعب */
   [
     {type:'trains',   target:5,   title:'مستكشف القطارات', desc:'اصعد 5 قطارات', reward:120},
     {type:'maxDist',  target:600, title:'عدّاء ماراثون', desc:'اقطع 600 متر في جولة واحدة', reward:120},
@@ -54,7 +50,6 @@ function generateDailyMissions(day){
   return data;
 }
 
-/* تحديث تقدم مهمة — يُنادى من logic.js عند الأحداث */
 function updateMissionProgress(type, delta, isMax){
   let mp;
   try { mp = JSON.parse(safeGet('mr_mission_progress') || 'null'); } catch(e) { mp = null; }
@@ -83,6 +78,19 @@ function updateMissionProgress(type, delta, isMax){
   if(changed) safeSet('mr_mission_progress', JSON.stringify(mp));
 }
 
+/* ═══════════════════ 🆕 Word Hunt (كلمة اليوم) ═══════════════════ */
+/* كلمات بسيطة بحروف غير مكررة (عدا استثناءات بسيطة جدًا ممنوعة) */
+const WORD_HUNT_POOL = [
+  'METRO','TRAIN','RUSH','COINS','GOLD','JUMP',
+  'SLIDE','MAGIC','LUCKY','SUPER','POWER','TIGER',
+  'BOLT','FLAME','NEON','RIDER','TRACK','SWIFT'
+];
+
+function getDailyWord(){
+  const day = localDayKey();
+  const dayNum = parseInt(day.replace(/-/g,''), 10);
+  return WORD_HUNT_POOL[dayNum % WORD_HUNT_POOL.length];
+}
 /* ═══════════════════════════════════════════════════════════════ */
 
 const store={
@@ -110,7 +118,7 @@ const store={
   },
   set keys(v){ safeSet('mr_keys', String(Math.max(0, Math.floor(v)))); },
 
-  /* ═══════════ 🆕 المضاعف الدائم ═══════════ */
+  /* المضاعف الدائم */
   get permanentMultiplier(){
     return Math.max(1, +safeGet('mr_perm_mult') || 1);
   },
@@ -118,7 +126,7 @@ const store={
     safeSet('mr_perm_mult', String(Math.max(1, +v)));
   },
 
-  /* ═══════════ 🆕 تقدم المهام اليومي (3×3) ═══════════ */
+  /* تقدم المهام اليومي (3×3) */
   get missionProgress(){
     const today = localDayKey();
     let mp;
@@ -130,7 +138,26 @@ const store={
   },
   set missionProgress(v){
     safeSet('mr_mission_progress', JSON.stringify(v));
-  }
+  },
+
+  /* ═══════════ 🆕 Word Hunt ═══════════ */
+  get wordHunt(){
+    const today = localDayKey();
+    let w;
+    try { w = JSON.parse(safeGet('mr_word_hunt') || 'null'); } catch(e) { w = null; }
+    if(!w || w.day !== today){
+      const word = getDailyWord();
+      w = {
+        day: today,
+        word,
+        collected: Array(word.length).fill(false),
+        done: false
+      };
+      safeSet('mr_word_hunt', JSON.stringify(w));
+    }
+    return w;
+  },
+  set wordHunt(v){ safeSet('mr_word_hunt', JSON.stringify(v)); }
 };
 
 const AudioSys=(()=>{

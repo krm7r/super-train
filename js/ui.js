@@ -1,12 +1,16 @@
 'use strict';
 /* الواجهة: HUD، المتجر، المهام، الإعدادات، التحكم */
 let lastScore=-1,lastCoins=-1,lastMult='',lastBest=-1,lastCombo=-1,lastShieldState='';
+
 function updateHUD(){
   if(score!==lastScore){$('score').textContent=score.toLocaleString('en-US');lastScore=score;}
   if(coinCount!==lastCoins){$('coins').textContent=coinCount;lastCoins=coinCount;}
   const shownBest=Math.max(best,score);
   if(shownBest!==lastBest){$('best').textContent=shownBest.toLocaleString('en-US');lastBest=shownBest;}
-  const m='×'+(speed/BASE_SPEED).toFixed(1);
+
+  /* 🆕 المضاعف الكلي = السرعة × المضاعف الدائم */
+  const totalMult = (speed/BASE_SPEED) * store.permanentMultiplier;
+  const m='×'+totalMult.toFixed(1);
   if(m!==lastMult){$('mult').textContent=m;lastMult=m;}
 
   if(coinCombo>=3){
@@ -39,17 +43,20 @@ function updateHUD(){
 }
 
 function refreshWallet(){
-  wallet=store.wallet; $('walletStart').textContent=wallet;
-  if($('keysStart')) $('keysStart').textContent=store.keys;
+  wallet=store.wallet;
+  if($('walletStart')) $('walletStart').textContent=wallet;
+  if($('keysStart'))   $('keysStart').textContent=store.keys;
+  if($('permMultStart')) $('permMultStart').textContent='×'+store.permanentMultiplier.toFixed(1);
   const level=xpLevel(store.xp);
   const xpIn=store.xp-xpForLevel(level);
   const need=xpForLevel(level+1)-xpForLevel(level);
-  $('levelStart').textContent=level;
-  $('xpStart').textContent=xpIn;
-  $('xpNeed').textContent=need;
-  $('xpBar').style.width=(xpIn/need*100)+'%';
-  if($('walletShop'))$('walletShop').textContent=wallet;
+  if($('levelStart')) $('levelStart').textContent=level;
+  if($('xpStart'))    $('xpStart').textContent=xpIn;
+  if($('xpNeed'))     $('xpNeed').textContent=need;
+  if($('xpBar'))      $('xpBar').style.width=(xpIn/need*100)+'%';
+  if($('walletShop')) $('walletShop').textContent=wallet;
 }
+
 function openPanel(id){
   ['shopScreen','missionsScreen','settingsScreen'].forEach(x=>$(x).classList.add('hidden'));
   $(id).classList.remove('hidden');
@@ -57,6 +64,7 @@ function openPanel(id){
   if(id==='missionsScreen')renderMissions();
   refreshWallet();
 }
+
 function renderShop(){
   $('shopGrid').innerHTML=SKINS.map((skin,i)=>{
     const owned=store.owned.includes(i),active=selectedSkin===i;
@@ -77,33 +85,81 @@ function renderShop(){
     AudioSys.power();refreshWallet();renderShop();toast('🎉 تم فتح الشخصية!');
   });
 }
+
+/* ═══════════════════ 🆕 المهام اليومية 3×3 ═══════════════════ */
 function renderMissions(){
-  const m=store.missions,today=localDayKey();
-  if(m.day!==today){m.day=today;m.distance=0;m.coins=0;m.claimed=[];store.missions=m;}
-  const tasks=[
-    {id:'distance',title:'عدّاء المسافات',desc:'اقطع 500 متر في جولة واحدة',value:m.distance||0,target:500,reward:60},
-    {id:'coins',title:'جامع الذهب',desc:'اجمع 30 عملة خلال الجولات',value:m.coins||0,target:30,reward:50}
-  ];
-  $('missionsList').innerHTML=tasks.map(t=>{
-    const done=t.value>=t.target,claimed=(m.claimed||[]).includes(t.id);
-    return `<div class="mission">
-      <strong>${t.title}</strong>
-      <small>${t.desc} · المكافأة ${t.reward} عملة</small>
-      <div class="progress"><i style="width:${Math.min(100,t.value/t.target*100)}%"></i></div>
-      <small>${Math.min(t.value,t.target)} / ${t.target}</small>
-      <button class="mini-btn" data-claim="${t.id}" ${!done||claimed?'disabled':''}>${claimed?'تم الاستلام':done?'استلام المكافأة':'واصل اللعب'}</button>
+  const mp = store.missionProgress;
+  const setIdx = mp.currentSet;
+
+  if(setIdx >= mp.sets.length){
+    $('missionsList').innerHTML = `<div class="mission" style="text-align:center">
+      <strong>🎉 أنجزت كل مهام اليوم!</strong>
+      <small>ارجع غدًا لمجموعة جديدة من التحديات</small>
+      <div class="progress"><i style="width:100%"></i></div>
+      <small>${mp.sets.length} / ${mp.sets.length} مجموعات مكتملة</small>
+    </div>`;
+    return;
+  }
+
+  const set = mp.sets[setIdx];
+  const doneCount = set.filter(t=>t.done).length;
+  const allDone = doneCount === set.length;
+  const isClaimed = mp.claimedSets.includes(setIdx);
+  const setReward = set.reduce((s,t)=>s+t.reward, 0);
+
+  let html = `<div style="color:#ffe58a;font-weight:900;margin-bottom:8px">
+    المجموعة ${setIdx+1} من ${mp.sets.length} · ${doneCount}/${set.length} مكتملة
+  </div>`;
+
+  html += set.map(t => {
+    const pct = Math.min(100, t.progress/t.target*100);
+    return `<div class="mission ${t.done?'done':''}">
+      <strong>${t.done?'✅ ':''}${t.title}</strong>
+      <small>${t.desc} · +${t.reward} 🪙</small>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <small>${Math.min(t.progress,t.target)} / ${t.target}</small>
     </div>`;
   }).join('');
-  $('missionsList').querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
-    const id=b.dataset.claim,t=tasks.find(x=>x.id===id),mm=store.missions;
-    mm.claimed=mm.claimed||[];
-    if(t&&t.value>=t.target&&!mm.claimed.includes(id)){
-      mm.claimed.push(id);store.missions=mm;
-      wallet+=t.reward;store.wallet=wallet;
-      refreshWallet();renderMissions();AudioSys.power();
-    }
-  });
+
+  if(allDone && !isClaimed){
+    html += `<button class="mini-btn claim-btn" id="claimSetBtn">
+      🎁 استلام المكافأة · +${setReward} 🪙 · مضاعف ×+0.5
+    </button>`;
+  } else if(isClaimed){
+    html += `<div class="claim-done">✅ تم استلام مكافأة هذه المجموعة</div>`;
+  } else {
+    html += `<div style="color:#9fb8da;font-size:12px;text-align:center;margin-top:10px">
+      أكمل الثلاثة لاستلام +${setReward} 🪙 ومضاعف ×0.5
+    </div>`;
+  }
+
+  $('missionsList').innerHTML = html;
+
+  const btn = $('claimSetBtn');
+  if(btn) btn.onclick = () => claimMissionSet(setIdx);
 }
+
+function claimMissionSet(setIdx){
+  const mp = store.missionProgress;
+  const set = mp.sets[setIdx];
+  if(!set || !set.every(t=>t.done)) return;
+  if(mp.claimedSets.includes(setIdx)) return;
+
+  const reward = set.reduce((s,t)=>s+t.reward, 0);
+  wallet += reward;
+  store.wallet = wallet;
+  store.permanentMultiplier = store.permanentMultiplier + 0.5;
+  mp.claimedSets.push(setIdx);
+  mp.currentSet = setIdx + 1;
+  store.missionProgress = mp;
+
+  AudioSys.power();
+  toast(`🎉 +${reward} 🪙 · المضاعف الآن ×${store.permanentMultiplier.toFixed(1)}`);
+  refreshWallet();
+  renderMissions();
+}
+/* ═══════════════════════════════════════════════════════════════ */
+
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).classList.add('hidden')));
 $('stageChoices').querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{
   selectedStage=b.dataset.stage;

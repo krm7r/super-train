@@ -78,8 +78,7 @@ function updateMissionProgress(type, delta, isMax){
   if(changed) safeSet('mr_mission_progress', JSON.stringify(mp));
 }
 
-/* ═══════════════════ 🆕 Word Hunt (كلمة اليوم) ═══════════════════ */
-/* كلمات بسيطة بحروف غير مكررة (عدا استثناءات بسيطة جدًا ممنوعة) */
+/* ═══════════════════ Word Hunt (كلمة اليوم) ═══════════════════ */
 const WORD_HUNT_POOL = [
   'METRO','TRAIN','RUSH','COINS','GOLD','JUMP',
   'SLIDE','MAGIC','LUCKY','SUPER','POWER','TIGER',
@@ -91,7 +90,6 @@ function getDailyWord(){
   const dayNum = parseInt(day.replace(/-/g,''), 10);
   return WORD_HUNT_POOL[dayNum % WORD_HUNT_POOL.length];
 }
-/* ═══════════════════════════════════════════════════════════════ */
 
 const store={
   get best(){ return +safeGet('mr_best')||0; },
@@ -111,14 +109,12 @@ const store={
   get vibrate(){return safeGet('mr_vibrate')!=='0';},
   set vibrate(v){safeSet('mr_vibrate',v?'1':'0');},
 
-  /* 🔑 مفاتيح الاستكمال */
   get keys(){
     const v = safeGet('mr_keys');
     return v === null ? 3 : Math.max(0, +v || 0);
   },
   set keys(v){ safeSet('mr_keys', String(Math.max(0, Math.floor(v)))); },
 
-  /* المضاعف الدائم */
   get permanentMultiplier(){
     return Math.max(1, +safeGet('mr_perm_mult') || 1);
   },
@@ -126,7 +122,6 @@ const store={
     safeSet('mr_perm_mult', String(Math.max(1, +v)));
   },
 
-  /* تقدم المهام اليومي (3×3) */
   get missionProgress(){
     const today = localDayKey();
     let mp;
@@ -140,7 +135,6 @@ const store={
     safeSet('mr_mission_progress', JSON.stringify(v));
   },
 
-  /* ═══════════ 🆕 Word Hunt ═══════════ */
   get wordHunt(){
     const today = localDayKey();
     let w;
@@ -157,8 +151,30 @@ const store={
     }
     return w;
   },
-  set wordHunt(v){ safeSet('mr_word_hunt', JSON.stringify(v)); }
+  set wordHunt(v){ safeSet('mr_word_hunt', JSON.stringify(v)); },
+
+  /* ═══════════ 🆕 ترقيات الشخصيات ═══════════ */
+  get skinLevels(){
+    try { return JSON.parse(safeGet('mr_skin_levels') || '{}'); }
+    catch(e) { return {}; }
+  },
+  set skinLevels(v){ safeSet('mr_skin_levels', JSON.stringify(v)); }
 };
+
+/* 🆕 دوال مساعدة للشخصيات */
+function getSkinLevel(skinIdx){
+  const levels = store.skinLevels;
+  return Math.max(1, +levels[skinIdx] || 1);
+}
+function setSkinLevel(skinIdx, lvl){
+  const levels = store.skinLevels;
+  levels[skinIdx] = Math.max(1, Math.min(5, +lvl || 1));
+  store.skinLevels = levels;
+}
+function getSkinBonus(skinIdx){
+  const lvl = getSkinLevel(skinIdx);
+  return 1 + 0.1 * (lvl - 1);   /* Lv1→1.0, Lv2→1.1, Lv3→1.2, Lv4→1.3, Lv5→1.4 */
+}
 
 const AudioSys=(()=>{
   let ctx=null,master=null,muted=store.muted;
@@ -206,6 +222,7 @@ const AudioSys=(()=>{
       tone('square',f,f,.06,.13); tone('square',f*1.5,f*1.5,.09,.11,.05); },
     power(){ [523,659,784,1046].forEach((f,i)=>tone('triangle',f,f,.12,.22,i*.08)); },
     crash(){ noise(.4,600,.6); tone('sine',170,40,.45,.5); },
+    stumble(){ noise(.25,800,.35); tone('sine',220,90,.22,.3); },
     over(){ [392,330,262,196].forEach((f,i)=>tone('triangle',f,f,.2,.25,i*.16)); },
     tick(){ tone('square',880,880,.06,.15); },
     go(){ tone('square',1320,1320,.18,.2); },

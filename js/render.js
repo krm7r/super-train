@@ -78,13 +78,11 @@ function drawBuildings(sk){
     ctx.fillStyle=rgb(b.col,sk.light*.6);
     ctx.fillRect(bl.x,tl.y,w,Math.max(2,h*.04));
 
-    // ✅ تحسين أداء: تخطي نوافذ المباني البعيدة جدًا
     if(w>14 && b.z < 100){
       const cols=Math.min(6,Math.floor(b.w/1.6)),rows=Math.min(9,Math.floor(b.h/2));
       if(cols>0&&rows>0){
         const cw=w/cols,ch=h/rows;
         const winW=cw*.56, winH=ch*.5;
-        // ✅ تجميع النوافذ المضيئة والمطفأة بـ batch (أسرع بكثير)
         const litRects=[], unlitRects=[];
         for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
           const wx = bl.x+c*cw+cw*.22;
@@ -325,13 +323,34 @@ function drawPlayer(){
   ctx.save();
   ctx.translate(p.x,p.y-hp/2);
   if(state==='crash'||state==='over')ctx.rotate(player.spin);
-  if(shieldCharges>0||shieldFlash>0){
-    ctx.shadowColor='rgba(100,180,255,.95)';ctx.shadowBlur=shieldCharges>0?25:12;
-    ctx.strokeStyle=`rgba(120,200,255,${shieldCharges>0?.85:.45})`;
-    ctx.lineWidth=Math.max(2,p.s*.08);
-    ctx.beginPath();ctx.ellipse(0,0,wp*.62,hp*.58,0,0,Math.PI*2);ctx.stroke();
+
+  /* 🛡️ تأثير الدرع: مفعل (ذهبي نابض) / جاهز (أزرق) / وميض بعد الامتصاص */
+  if(shieldArmed||shieldCharges>0||shieldFlash>0){
+    if(shieldArmed){
+      const pulse=(Math.sin(gameTime*6)+1)*.5;
+      ctx.shadowColor='rgba(255,220,80,1)';
+      ctx.shadowBlur=26+pulse*14;
+      ctx.strokeStyle=`rgba(255,230,100,${.85+pulse*.15})`;
+      ctx.lineWidth=Math.max(2,p.s*.11);
+      ctx.beginPath();ctx.ellipse(0,0,wp*.68,hp*.64,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle=`rgba(255,255,200,${.4+pulse*.3})`;
+      ctx.lineWidth=Math.max(1,p.s*.04);
+      ctx.beginPath();ctx.ellipse(0,0,wp*.55,hp*.5,0,0,Math.PI*2);ctx.stroke();
+    } else if(shieldCharges>0){
+      ctx.shadowColor='rgba(100,180,255,.95)';ctx.shadowBlur=25;
+      ctx.strokeStyle='rgba(120,200,255,.85)';
+      ctx.lineWidth=Math.max(2,p.s*.08);
+      ctx.beginPath();ctx.ellipse(0,0,wp*.62,hp*.58,0,0,Math.PI*2);ctx.stroke();
+    } else {
+      ctx.shadowColor='rgba(100,180,255,.95)';ctx.shadowBlur=12;
+      ctx.strokeStyle='rgba(120,200,255,.45)';
+      ctx.lineWidth=Math.max(2,p.s*.08);
+      ctx.beginPath();ctx.ellipse(0,0,wp*.62,hp*.58,0,0,Math.PI*2);ctx.stroke();
+    }
   }
-  if(magT>0){ctx.shadowColor='rgba(255,90,90,.9)';ctx.shadowBlur=18;}
+
+  if(shieldArmed){ctx.shadowColor='rgba(255,220,80,.9)';ctx.shadowBlur=22;}
+  else if(magT>0){ctx.shadowColor='rgba(255,90,90,.9)';ctx.shadowBlur=18;}
   else if(jumpT>0){ctx.shadowColor='rgba(80,230,140,.9)';ctx.shadowBlur=18;}
   else if(currentFloorY>0){ctx.shadowColor='rgba(255,200,80,.9)';ctx.shadowBlur=20;}
   ctx.filter=SKINS[selectedSkin]?.filter||'none';
@@ -387,4 +406,3 @@ function render(){
   drawParticles();
   drawFX();
 }
-

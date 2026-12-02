@@ -120,12 +120,12 @@ function reset(){
   reviveCount=0; committedCoins=0; committedXP=0; runXP=0;
   committedDistance=0; runJumps=0; runSlides=0;
   pendingMysteryBox = null;
-  stumbleCooldown = 0; stumbleT = 0;   /* 🆕 */
+  stumbleCooldown = 0; stumbleT = 0;
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
   magT=0;jumpT=0;shieldCharges=0;shieldFlash=0;shieldArmed=false;
-  spawnDist=30;powerDist=250;
+  spawnDist=15;powerDist=250;      /* 🆕 spawning يبدأ أسرع (15 بدل 30) */
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
   onTrainTime=0;trainBonusScore=0;trainStreak=0;
   obstacles=[];coins=[];powers=[];particles=[];
@@ -133,7 +133,15 @@ function reset(){
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
   player.queueSlide=false;player.air=false;player.spin=0;camX=0;
   initBuildings();
-  addCoinLine(1,26,6);
+
+  /* 🆕 عملات البداية (أطول عشان يبقى فيه حاجة في الأول) */
+  addCoinLine(1, 26, 6);
+  addCoinLine(1, 48, 8);
+
+  /* 🆕 عقبتين أوليتين قريبين عشان اللاعب يبدأ يتفاعل بسرعة */
+  addLow(choice([0, 2]), 65);
+  addHigh(choice([0, 2]), 105);
+
   if(Math.random() < 0.7) trySpawnWordLetter(60);
 }
 function startGame(){
@@ -146,7 +154,7 @@ function startGame(){
   $('count').classList.remove('hidden');
 }
 
-/* 🆕 تعثر بدل خسارة فورية */
+/* تعثر بدل خسارة فورية */
 function stumble(){
   if(stumbleCooldown > 0){
     crash();
@@ -160,7 +168,6 @@ function stumble(){
   AudioSys.stumble();
   toast('⚠️ تعثرت! احترس');
   if(store.vibrate && navigator.vibrate) navigator.vibrate(80);
-  /* دفعة بسيطة للخلف */
   const laneC = laneX(player.lane);
   if(Math.abs(player.x - laneC) < 0.1){
     player.x += (player.lane === 2 ? -0.2 : 0.2);
@@ -259,7 +266,7 @@ function update(dt){
   else{shakeX=shakeY=0;}
   if(flashA>0)flashA-=dt*1.6;
 
-  /* 🆕 tick التعثر */
+  /* tick التعثر */
   if(stumbleCooldown > 0) stumbleCooldown = Math.max(0, stumbleCooldown - dt);
   if(stumbleT > 0) stumbleT = Math.max(0, stumbleT - dt);
 
@@ -353,7 +360,7 @@ function update(dt){
   }
   prevOnTrain = onTrainNow;
 
-  /* 🆕 score = distance × speed × permMult × skinBonus */
+  /* score = distance × speed × permMult × skinBonus */
   const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
   const permMult = store.permanentMultiplier;
   const skinBonus = getSkinBonus(selectedSkin);
@@ -396,7 +403,7 @@ function update(dt){
       if(pTop > 1.45 && pBot < 2.15){ crash(); return; }
       continue;
     }
-    /* 🆕 الحواجز: نص الـ lane = crash، حافة = تعثر */
+    /* الحواجز: نص الـ lane = crash، حافة = تعثر */
     if(o.type==='low' && pBot < o.h-.04){
       const offset = Math.abs(player.x - laneX(o.lane));
       if(offset < 0.45){ crash(); return; }

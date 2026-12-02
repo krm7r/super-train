@@ -55,9 +55,9 @@ let committedDistance=0;
 let runJumps=0;
 let runSlides=0;
 
-/* 🆕 Game Feel — تعثر بدل خسارة فورية */
-let stumbleCooldown = 0;   /* مدة الحماية بعد التعثر */
-let stumbleT = 0;          /* تأثير بصري متبقي */
+/* Game Feel — تعثر بدل خسارة فورية */
+let stumbleCooldown = 0;
+let stumbleT = 0;
 
 const SKINS=[
  {name:'العدّاء الأصلي',price:0,  filter:'none',icon:'🧢',  maxLevel:5, upgradeCosts:[150,300,500,800]},
@@ -134,8 +134,10 @@ function spawnRideableTrain(){
   }
 }
 
-(){
-  const z=FAR,d=distance;
+function spawnPattern(){
+  /* 🆕 أول 200 متر: العقبات تظهر على مسافة أقرب عشان اللاعب ميحسّش بالفراغ */
+  const z = distance < 200 ? 90 : FAR;
+  const d = distance;
   const lanes=[0,1,2],free=choice(lanes);
   const r=Math.random();
   let len=0;

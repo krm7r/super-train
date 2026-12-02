@@ -7,6 +7,49 @@
 <meta name="description" content="مترو راش - لعبة جري ومغامرات في شوارع مصر والسماء وأرض الفراعنة">
 <title>مترو راش | Metro Rush</title>
 <link rel="stylesheet" href="css/style.css">
+<style>
+  /* 🎁 تنسيقات Mystery Box */
+  #mysteryBox {
+    margin: 14px auto 8px;
+    padding: 14px 16px;
+    background: linear-gradient(160deg, rgba(255,210,62,.18), rgba(255,150,50,.08));
+    border: 1.5px dashed rgba(255,210,62,.6);
+    border-radius: 18px;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    animation: boxPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes boxPulse {
+    0%,100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,210,62,0); }
+    50% { transform: scale(1.03); box-shadow: 0 0 24px rgba(255,210,62,.35); }
+  }
+  .box-icon {
+    font-size: 54px;
+    animation: boxBounce .8s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(255,180,40,.55));
+  }
+  @keyframes boxBounce {
+    0%,100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-6px) rotate(5deg); }
+  }
+  .box-label {
+    color: #ffe17a;
+    font-weight: 900;
+    font-size: 16px;
+  }
+  .box-reward {
+    color: #39d97c;
+    font-weight: 900;
+    font-size: 22px;
+    min-height: 28px;
+    transition: all .3s;
+    text-shadow: 0 2px 6px rgba(57,217,124,.5);
+  }
+  .box-reward.revealed { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+</style>
 </head>
 <body>
 <div id="stage">
@@ -97,6 +140,15 @@
         <div class="scard"><div class="v" id="finalCoins">0</div><div class="k">العملات</div></div>
         <div class="scard"><div class="v" id="finalBest">0</div><div class="k">الأفضل</div></div>
       </div>
+
+      <!-- 🎁 Mystery Box -->
+      <div id="mysteryBox" class="hidden">
+        <div class="box-icon" id="boxIcon">🎁</div>
+        <div class="box-label" id="boxLabel">🎁 صندوق غامض!</div>
+        <div class="box-reward" id="boxReward"></div>
+        <button class="mini-btn claim-btn" id="boxOpenBtn">✨ افتح الصندوق</button>
+      </div>
+
       <div class="continue-note" id="continueNote"></div>
       <div class="row">
         <button class="btn alt" id="btnContinue">❤️ أكمل · 1 🔑</button>
@@ -117,7 +169,7 @@
   <div class="screen hidden" id="missionsScreen">
     <div class="panel modal-panel">
       <div class="modal-head"><h2>🎯 مهام اليوم</h2><button class="close-btn" data-close="missionsScreen">×</button></div>
-      <p style="color:#bcd4f5">3 مجموعات × 3 مهام. كل مجموعة مكتملة ترفع المضاعف الدائم ×0.5 وتُكافئك بعملات. تتجدد المهام يوميًا.</p>
+      <p style="color:#bcd4f5">3 مجموعات × 3 مهام. كل مجموعة مكتملة ترفع المضاعف الدائم ×0.5 وتمنحك +1 مفتاح وعملات. تتجدد يوميًا.</p>
       <div id="missionsList"></div>
     </div>
   </div>

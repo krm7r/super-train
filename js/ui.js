@@ -1,6 +1,6 @@
 'use strict';
 /* الواجهة: HUD، المتجر، المهام، الإعدادات، التحكم */
-let lastScore=-1,lastCoins=-1,lastMult='',lastBest=-1,lastCombo=-1;
+let lastScore=-1,lastCoins=-1,lastMult='',lastBest=-1,lastCombo=-1,lastShieldState='';
 function updateHUD(){
   if(score!==lastScore){$('score').textContent=score.toLocaleString('en-US');lastScore=score;}
   if(coinCount!==lastCoins){$('coins').textContent=coinCount;lastCoins=coinCount;}
@@ -25,14 +25,22 @@ function updateHUD(){
 
   $('magPu').classList.toggle('on',magT>0);
   $('jumpPu').classList.toggle('on',jumpT>0);
-  $('shieldPu').classList.toggle('on',shieldCharges>0);
   if(magT>0)$('magFill').style.width=(magT/PU_TIME*100)+'%';
   if(jumpT>0)$('jumpFill').style.width=(jumpT/PU_TIME*100)+'%';
+
+  /* 🛡️ حالة الدرع: جاهز (أزرق) / مفعل (ذهبي) */
+  const shieldState = shieldArmed ? 'armed' : (shieldCharges>0 ? 'ready' : 'none');
+  if(shieldState!==lastShieldState){
+    $('shieldPu').classList.toggle('on', shieldState!=='none');
+    const b=$('shieldPu').querySelector('b');
+    if(b) b.textContent = shieldState==='armed' ? 'مفعل!' : 'اضغط مرتين';
+    lastShieldState = shieldState;
+  }
 }
 
 function refreshWallet(){
   wallet=store.wallet; $('walletStart').textContent=wallet;
-  if($('keysStart')) $('keysStart').textContent=store.keys;   // يشتغل تلقائيًا لما نضيف #keysStart
+  if($('keysStart')) $('keysStart').textContent=store.keys;
   const level=xpLevel(store.xp);
   const xpIn=store.xp-xpForLevel(level);
   const need=xpForLevel(level+1)-xpForLevel(level);
@@ -130,11 +138,26 @@ window.addEventListener('keydown',e=>{
 },{passive:false});
 
 let ptr=null;
+let lastTapTime=0,lastTapX=0,lastTapY=0,suppressJump=false;
 cv.addEventListener('pointerdown',e=>{
   if(state!=='play')return;
   if(cv.setPointerCapture)cv.setPointerCapture(e.pointerId);
   AudioSys.ensure();
-  ptr={x:e.clientX,y:e.clientY,t:performance.now(),used:false};
+  const now=performance.now();
+  const isDouble=(now-lastTapTime<320)&&
+    Math.abs(e.clientX-lastTapX)<45&&
+    Math.abs(e.clientY-lastTapY)<45;
+  if(isDouble){
+    activateShield();
+    suppressJump=true;
+    lastTapTime=0;
+  } else {
+    lastTapTime=now;
+    lastTapX=e.clientX;
+    lastTapY=e.clientY;
+    suppressJump=false;
+  }
+  ptr={x:e.clientX,y:e.clientY,t:now,used:false};
 });
 cv.addEventListener('pointermove',e=>{
   if(!ptr||ptr.used)return;
@@ -145,10 +168,11 @@ cv.addEventListener('pointermove',e=>{
   else dy<0?doJump():doSlide();
 });
 cv.addEventListener('pointerup',e=>{
-  if(ptr&&!ptr.used&&performance.now()-ptr.t<300)doJump();
+  if(ptr&&!ptr.used&&!suppressJump&&performance.now()-ptr.t<300)doJump();
   ptr=null;
+  suppressJump=false;
 });
-cv.addEventListener('pointercancel',()=>ptr=null);
+cv.addEventListener('pointercancel',()=>{ptr=null;suppressJump=false;});
 
 function togglePause(){
   if(state==='play'){state='pause';$('pauseScreen').classList.remove('hidden');AudioSys.click();}
@@ -156,13 +180,14 @@ function togglePause(){
 }
 function continueRun(){
   if(state!=='over' || reviveCount>=MAX_REVIVES || store.keys<1) return;
-  store.keys = store.keys - 1;   // 🔑 استهلاك مفتاح واحد
+  store.keys = store.keys - 1;
   reviveCount++;
 
   obstacles=obstacles.filter(o=>o.z>PLAYER_Z+12);
   coins=coins.filter(c=>c.z>PLAYER_Z+3);
   powers=powers.filter(p=>p.z>PLAYER_Z+3);
   player.y=0; player.vy=0; player.sliding=0; player.lane=1; player.x=0;
+  shieldArmed=false;
   shieldFlash=2.2; flashA=.25;
   speed=Math.max(speed,BASE_SPEED);
 

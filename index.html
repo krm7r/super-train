@@ -8,7 +8,6 @@
 <title>مترو راش | Metro Rush</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
-  /* 🎁 تنسيقات Mystery Box */
   #mysteryBox {
     margin: 14px auto 8px;
     padding: 14px 16px;
@@ -35,17 +34,10 @@
     0%,100% { transform: translateY(0) rotate(-5deg); }
     50% { transform: translateY(-6px) rotate(5deg); }
   }
-  .box-label {
-    color: #ffe17a;
-    font-weight: 900;
-    font-size: 16px;
-  }
+  .box-label { color: #ffe17a; font-weight: 900; font-size: 16px; }
   .box-reward {
-    color: #39d97c;
-    font-weight: 900;
-    font-size: 22px;
-    min-height: 28px;
-    transition: all .3s;
+    color: #39d97c; font-weight: 900; font-size: 22px;
+    min-height: 28px; transition: all .3s;
     text-shadow: 0 2px 6px rgba(57,217,124,.5);
   }
   .box-reward.revealed { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
@@ -64,6 +56,7 @@
     <div id="mult">×1.0</div>
     <div id="combo"></div>
     <div id="onTrainBadge">⬆ على القطار!</div>
+    <div id="wordHuntHud"></div>
     <div id="powerups">
       <div class="pu" id="magPu"><img id="magIco" alt=""><div class="bar"><div class="fill" id="magFill"></div></div></div>
       <div class="pu" id="jumpPu"><img id="shoeIco" alt=""><div class="bar"><div class="fill" id="jumpFill"></div></div></div>
@@ -90,6 +83,7 @@
         <div class="wallet">🔑 مفاتيحك: <span id="keysStart">3</span></div>
       </div>
       <div class="perm-mult-chip">⭐ مضاعف دائم: <span id="permMultStart">×1.0</span></div>
+      <div class="word-hunt-chip" id="wordHuntStart"></div>
       <div class="mission" style="margin:8px 0">
         <strong>⭐ مستوى اللاعب: <span id="levelStart">1</span></strong>
         <small>الخبرة: <span id="xpStart">0</span> / <span id="xpNeed">100</span></small>
@@ -140,15 +134,12 @@
         <div class="scard"><div class="v" id="finalCoins">0</div><div class="k">العملات</div></div>
         <div class="scard"><div class="v" id="finalBest">0</div><div class="k">الأفضل</div></div>
       </div>
-
-      <!-- 🎁 Mystery Box -->
       <div id="mysteryBox" class="hidden">
         <div class="box-icon" id="boxIcon">🎁</div>
         <div class="box-label" id="boxLabel">🎁 صندوق غامض!</div>
         <div class="box-reward" id="boxReward"></div>
         <button class="mini-btn claim-btn" id="boxOpenBtn">✨ افتح الصندوق</button>
       </div>
-
       <div class="continue-note" id="continueNote"></div>
       <div class="row">
         <button class="btn alt" id="btnContinue">❤️ أكمل · 1 🔑</button>

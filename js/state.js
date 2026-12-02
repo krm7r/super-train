@@ -39,17 +39,21 @@ let distance=0,speed=BASE_SPEED,score=0,coinCount=0,coinCombo=0,comboT=0,comboMu
 let runPhase=0,gameTime=0,crashT=0,countT=0,countStep=-1,flashA=0;
 let magT=0,jumpT=0,shieldCharges=0,shieldFlash=0,spawnDist=0,powerDist=250;
 let obstacles=[],coins=[],powers=[],particles=[],buildings=[];
+
+/* 🆕 Word Hunt: أحرف اليوم على المسار */
+let wordLetters = [];
+
 let best=store.best;
 let wallet=store.wallet, selectedSkin=store.skin;
 let reviveCount=0,committedCoins=0,committedXP=0,runXP=0;
 let currentFloorY=0, prevOnTrain=false;
 
-/* 🆕 متغيرات القطار */
+/* متغيرات القطار */
 let onTrainTime=0;
 let trainBonusScore=0;
 let trainStreak=0;
 
-/* 🆕 متغيرات تتبع المهام (نمنع تكرار المسافة لو اللاعب استخدم continue) */
+/* تتبع المهام */
 let committedDistance=0;
 let runJumps=0;
 let runSlides=0;
@@ -106,6 +110,7 @@ function cleanCoins(o){
   const z0=o.z-1.2,z1=o.z+(o.len||.6)+1.2;
   coins=coins.filter(c=>!(c.lane===o.lane&&c.z>z0&&c.z<z1&&c.y<o.h+.3));
   powers=powers.filter(p=>!(p.lane===o.lane&&p.z>z0&&p.z<z1));
+  wordLetters=wordLetters.filter(l=>!(l.lane===o.lane&&l.z>z0&&l.z<z1));
 }
 
 function spawnRideableTrain(){
@@ -131,6 +136,9 @@ function spawnPattern(){
   if(r < 0.10 && d > 180 && selectedStage !== 'sky'){
     spawnRideableTrain();
     spawnDist = distance + 40;
+    if(typeof trySpawnWordLetter === 'function' && Math.random() < 0.35){
+      trySpawnWordLetter(z - 8);
+    }
     return;
   }
 
@@ -170,6 +178,11 @@ function spawnPattern(){
   if(distance>powerDist){
     powerDist=distance+rand(280,480);
     addPower(free,z+rand(2,6),randomPower());
+  }
+
+  /* 🆕 Word Hunt — فرصة 25% لإضافة حرف على المسار */
+  if(typeof trySpawnWordLetter === 'function' && Math.random() < 0.25){
+    trySpawnWordLetter(z + rand(-8, 8));
   }
 
   obstacles.slice(-6).forEach(cleanCoins);

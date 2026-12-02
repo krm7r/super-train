@@ -1,10 +1,7 @@
 'use strict';
 /* حركة اللاعب + الاصطدام + تحديث اللعبة كل إطار */
 
-/* 🛡️ الدرع المفعل يدويًا (بالضغط المزدوج) — يحمي من اصطدام واحد */
 let shieldArmed = false;
-
-/* 🎁 الصندوق الغامض المعلق (يُملأ عند نهاية الجولة، ويُستهلك بالفتح) */
 let pendingMysteryBox = null;
 
 function doJump(){
@@ -33,7 +30,6 @@ function doLane(dir){
   if(nl!==player.lane){ player.lane=nl; AudioSys.lane(); }
 }
 
-/* 🛡️ تفعيل الدرع يدويًا */
 function activateShield(){
   if(state!=='play')return;
   if(shieldArmed){ toast('🛡️ الدرع مفعل بالفعل!'); return; }
@@ -47,6 +43,55 @@ function activateShield(){
   toast('🛡️ الدرع مفعل! يحميك من اصطدام واحد');
   if(store.vibrate && navigator.vibrate) navigator.vibrate(30);
 }
+
+/* ═══════════════════ 🆕 Word Hunt ═══════════════════ */
+function trySpawnWordLetter(z){
+  const wh = store.wordHunt;
+  if(wh.done) return;
+  const uncollected = [];
+  for(let i = 0; i < wh.word.length; i++){
+    if(!wh.collected[i]) uncollected.push(i);
+  }
+  if(uncollected.length === 0) return;
+  const onTrack = new Set(wordLetters.map(l => l.index));
+  const available = uncollected.filter(i => !onTrack.has(i));
+  if(available.length === 0) return;
+  const idx = choice(available);
+  const lane = irand(0, 2);
+  wordLetters.push({
+    letter: wh.word[idx],
+    index: idx,
+    lane: lane,
+    x: laneX(lane),
+    z: z,
+    y: 1.2,
+    spin: rand(0, 6)
+  });
+}
+
+function collectWordLetter(l){
+  const wh = store.wordHunt;
+  if(wh.collected[l.index]) return;
+  wh.collected[l.index] = true;
+  store.wordHunt = wh;
+  AudioSys.coin(1);
+  const pp = proj(l.x, l.y, Math.max(l.z, 1));
+  sparkle(pp.x, pp.y, 'rgba(180,120,255,', 10);
+  const collectedCount = wh.collected.filter(x => x).length;
+  if(wh.collected.every(x => x)){
+    wh.done = true;
+    store.wordHunt = wh;
+    wallet += 50; store.wallet = wallet;
+    store.keys = store.keys + 1;
+    store.xp = store.xp + 200;
+    AudioSys.power();
+    toast(`🎉 أكملت كلمة "${wh.word}"! +50 🪙 +1 🔑 +200 XP`);
+    if(typeof refreshWallet === 'function') refreshWallet();
+  } else {
+    toast(`🔤 حصلت على حرف "${l.letter}" (${collectedCount}/${wh.word.length})`);
+  }
+}
+/* ═══════════════════════════════════════════════════════════════ */
 
 function dust(n){
   const p=proj(player.x,currentFloorY,PLAYER_Z);
@@ -81,7 +126,7 @@ function computeFloorY(){
 function reset(){
   reviveCount=0; committedCoins=0; committedXP=0; runXP=0;
   committedDistance=0; runJumps=0; runSlides=0;
-  pendingMysteryBox = null;   /* 🎁 تصفير الصندوق */
+  pendingMysteryBox = null;
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
@@ -90,10 +135,13 @@ function reset(){
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
   onTrainTime=0;trainBonusScore=0;trainStreak=0;
   obstacles=[];coins=[];powers=[];particles=[];
+  wordLetters = [];   /* 🆕 تصفير أحرف Word Hunt */
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
   player.queueSlide=false;player.air=false;player.spin=0;camX=0;
   initBuildings();
   addCoinLine(1,26,6);
+  /* 🆕 حرف أولي إن لم تكتمل الكلمة */
+  if(Math.random() < 0.7) trySpawnWordLetter(60);
 }
 function startGame(){
   AudioSys.ensure(); AudioSys.click();
@@ -124,7 +172,6 @@ function crash(){
   sparkle(p.x,p.y,'rgba(220,220,220,',10);
 }
 
-/* 🎁 توليد صندوق غامض عشوائي */
 function rollMysteryBox(){
   const r = Math.random();
   if(r < 0.30){
@@ -152,7 +199,6 @@ function showOver(){
   committedCoins = coinCount;
   committedXP = runXP;
 
-  /* تتبع المهام */
   const deltaDistance = Math.floor(distance) - committedDistance;
   if(deltaDistance > 0) updateMissionProgress('distance', deltaDistance);
   updateMissionProgress('maxDist', Math.floor(distance), true);
@@ -172,7 +218,6 @@ function showOver(){
   $('finalBest').textContent=best.toLocaleString('en-US');
   $('newRecord').classList.toggle('on',isRec);
 
-  /* 🎁 Mystery Box — فرصة 30% بعد كل جولة */
   pendingMysteryBox = null;
   if(Math.random() < 0.30){
     pendingMysteryBox = rollMysteryBox();
@@ -258,6 +303,8 @@ function update(dt){
       c.z-=dt*10;
     }}
   for(const p of powers){p.z-=dz;p.ph+=dt*3;}
+  /* 🆕 تحريك أحرف Word Hunt */
+  for(const l of wordLetters){ l.z-=dz; l.spin+=dt*4; }
   for(const b of buildings){b.z-=dz;
     if(b.z<-12){let mz=0;for(const o of buildings)if(o.side===b.side&&o.z>mz)mz=o.z;
       Object.assign(b,makeBuilding(b.side,mz+rand(13,20)));}}
@@ -265,6 +312,8 @@ function update(dt){
   obstacles=obstacles.filter(o=>o.z+(o.len||.6)>.8);
   coins=coins.filter(c=>c.z>.8&&!c.dead);
   powers=powers.filter(p=>p.z>.8&&!p.dead);
+  /* 🆕 فلترة الأحرف اللي خرجت من الشاشة */
+  wordLetters = wordLetters.filter(l=>l.z>.8&&!l.dead);
 
   if(distance>=spawnDist)spawnPattern();
 
@@ -305,7 +354,6 @@ function update(dt){
   }
   prevOnTrain = onTrainNow;
 
-  /* حساب score مع المضاعف الدائم */
   const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
   const permMult = store.permanentMultiplier;
   score = Math.floor((distance*3 + coinCount*20) * speedMult * permMult) + trainBonusScore;
@@ -369,6 +417,15 @@ function update(dt){
       else if(p.type==='shoe'){jumpT=PU_TIME;toast('👟 قفز عالي!');}
       else if(p.type==='artifact'){coinCount+=100;toast('𓂀 حصلت على الكنز الذهبي +100 عملة!');}
       else{shieldCharges=Math.min(1,shieldCharges+1);toast('🛡️ درع جاهز — اضغط مرتين لتفعيله');}
+    }
+  }
+  /* 🆕 التقاط أحرف Word Hunt */
+  for(const l of wordLetters){
+    if(l.dead) continue;
+    if(Math.abs(l.z-PLAYER_Z)<0.9 && Math.abs(l.x-player.x)<0.85 &&
+       l.y > pBot-0.4 && l.y < pBot+2.5){
+      l.dead = true;
+      collectWordLetter(l);
     }
   }
   if(player.y<=currentFloorY+.01 && Math.random()<dt*8) dust(1);

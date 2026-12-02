@@ -72,58 +72,101 @@
   <div id="count" class="hidden"></div>
   <div id="toast"></div>
 
+  <!-- ═════════════ الشاشة الرئيسية الجديدة ═════════════ -->
   <div class="screen" id="startScreen">
-    <div class="panel">
+    <div class="panel start-panel">
       <div class="logo">🚇 مترو راش</div>
       <div class="sub">اجرٍ بلا نهاية… تجنّب القطارات واجمع الذهب!</div>
-      <img id="charPreview" alt="البطل">
-      <div><span class="best-chip">🏆 أفضل نتيجة: <span id="bestStart">0</span></span></div>
-      <div class="wallet-row">
-        <div class="wallet">🪙 رصيدك: <span id="walletStart">0</span></div>
-        <div class="wallet">🔑 مفاتيحك: <span id="keysStart">3</span></div>
+
+      <!-- الشخصية + الإحصائيات -->
+      <div class="hero-row">
+        <div class="hero-character">
+          <img id="charPreview" alt="البطل">
+          <div class="best-badge">🏆 <span id="bestStart">0</span></div>
+        </div>
+        <div class="hero-stats">
+          <div class="mini-stat">
+            <span class="mini-icon">🪙</span>
+            <div class="mini-info">
+              <span class="mini-label">الرصيد</span>
+              <span class="mini-value" id="walletStart">0</span>
+            </div>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-icon">🔑</span>
+            <div class="mini-info">
+              <span class="mini-label">مفاتيح</span>
+              <span class="mini-value" id="keysStart">3</span>
+            </div>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-icon">⭐</span>
+            <div class="mini-info">
+              <span class="mini-label">مضاعف</span>
+              <span class="mini-value" id="permMultStart">×1.0</span>
+            </div>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-icon">📊</span>
+            <div class="mini-info">
+              <span class="mini-label">المستوى</span>
+              <span class="mini-value" id="levelStart">1</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="perm-mult-chip">⭐ مضاعف دائم: <span id="permMultStart">×1.0</span></div>
+
+      <!-- شريط XP -->
+      <div class="xp-row">
+        <div class="xp-bar-container"><div class="xp-bar-fill" id="xpBar"></div></div>
+        <span class="xp-text"><span id="xpStart">0</span> / <span id="xpNeed">100</span> XP</span>
+      </div>
+
+      <!-- Word Hunt -->
       <div class="word-hunt-chip" id="wordHuntStart"></div>
-      <div class="mission" style="margin:8px 0">
-        <strong>⭐ مستوى اللاعب: <span id="levelStart">1</span></strong>
-        <small>الخبرة: <span id="xpStart">0</span> / <span id="xpNeed">100</span></small>
-        <div class="progress-line"><i id="xpBar"></i></div>
+
+      <!-- زر اللعب -->
+      <button class="btn btn-play" id="btnStart">▶ ابدأ اللعب</button>
+
+      <!-- أزرار التنقل -->
+      <div class="start-nav">
+        <button class="nav-btn" id="btnShop">
+          <span class="nav-icon">🛍️</span>
+          <span class="nav-label">المتجر</span>
+        </button>
+        <button class="nav-btn" id="btnMissions">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">المهام</span>
+        </button>
+        <button class="nav-btn" id="btnSettings">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">الإعدادات</span>
+        </button>
       </div>
-      <div style="color:#cfe3ff;font-size:13px;font-weight:800">اختر العالم</div>
-      <div class="choice-row" id="stageChoices">
-        <button class="choice-btn active" data-stage="egypt">🇪🇬 شوارع مصر</button>
-        <button class="choice-btn" data-stage="sky">☁️ فوق السحاب</button>
-        <button class="choice-btn" data-stage="legend">𓂀 مرحلة الأسطورة</button>
-      </div>
-      <div class="stage-desc" id="stageDesc">شوارع القاهرة بقطاراتها وأضوائها الليلية</div>
-      <div style="color:#cfe3ff;font-size:13px;font-weight:800">مستوى الصعوبة</div>
-      <div class="choice-row" id="difficultyChoices">
-        <button class="choice-btn active" data-difficulty="easy">سهل</button>
-        <button class="choice-btn" data-difficulty="normal">متوسط</button>
-        <button class="choice-btn" data-difficulty="hard">صعب</button>
-        <button class="choice-btn" data-difficulty="legend">أسطوري</button>
-      </div>
-      <div class="feature-strip">
-        <span>🚆 قطارات للصعود</span>
-        <span>✈️ طائرات منخفضة</span>
-        <span>⚡ قدرات</span>
-        <span>🎯 مهام</span>
-      </div>
-      <div class="hints">
-        <div class="hint"><kbd>←</kbd><kbd>→</kbd> تغيير الحارة</div>
-        <div class="hint"><kbd>↑</kbd> قفز</div>
-        <div class="hint"><kbd>↓</kbd> انزلاق</div>
-        <div class="hint">📱 أو اسحب</div>
-      </div>
-      <br>
-      <button class="btn" id="btnStart">▶ ابدأ اللعب</button>
-      <div class="menu-actions">
-        <button class="mini-btn" id="btnShop">🛍️ المتجر</button>
-        <button class="mini-btn" id="btnMissions">🎯 المهام</button>
-        <button class="mini-btn" id="btnSettings">⚙️ الإعدادات</button>
-      </div>
+
+      <!-- خيارات متقدمة (قابلة للطي) -->
+      <details class="advanced-options">
+        <summary>⚙️ خيارات اللعب</summary>
+        <div class="advanced-content">
+          <div class="option-label">اختر العالم</div>
+          <div class="choice-row" id="stageChoices">
+            <button class="choice-btn active" data-stage="egypt">🇪🇬 مصر</button>
+            <button class="choice-btn" data-stage="sky">☁️ السحاب</button>
+            <button class="choice-btn" data-stage="legend">𓂀 الأسطورة</button>
+          </div>
+          <div class="stage-desc" id="stageDesc">شوارع القاهرة بقطاراتها وأضوائها الليلية</div>
+          <div class="option-label">مستوى الصعوبة</div>
+          <div class="choice-row" id="difficultyChoices">
+            <button class="choice-btn active" data-difficulty="easy">سهل</button>
+            <button class="choice-btn" data-difficulty="normal">متوسط</button>
+            <button class="choice-btn" data-difficulty="hard">صعب</button>
+            <button class="choice-btn" data-difficulty="legend">أسطوري</button>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
+  <!-- ══════════════════════════════════════════════════════ -->
 
   <div class="screen hidden" id="overScreen">
     <div class="panel">

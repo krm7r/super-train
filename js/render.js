@@ -230,9 +230,38 @@ function drawTrain(o){
   quad(st1,st2,sb2,sb1,col[1]);
 
   if(isRide){
+    /* 🆕 الجانب (شريط داكن يوحي بارتفاع السطح) */
     const op1=proj(sideX,h,zn),op2=proj(sideX,h,z2);
     const op3=proj(sideX,h*.85,z2),op4=proj(sideX,h*.85,zn);
     quad(op1,op2,op3,op4,'rgba(30,20,10,.6)');
+
+    /* 🆕 السطح (top face) — طبقة ذهبية + خطوط عرضية + حواف متوهجة */
+    const tl1 = proj(lx-w/2, h, zn);
+    const tl2 = proj(lx+w/2, h, zn);
+    const tl3 = proj(lx+w/2, h, z2);
+    const tl4 = proj(lx-w/2, h, z2);
+    if(tl2.x - tl1.x > 1){
+      quad(tl1, tl2, tl3, tl4, 'rgba(240,180,80,.55)');
+      /* خطوط عرضية */
+      ctx.strokeStyle = 'rgba(150,90,30,.5)';
+      ctx.lineWidth = Math.max(1, (tl2.x-tl1.x)*0.02);
+      for(let zz=zn+1; zz<z2-0.5; zz+=1.8){
+        const a = proj(lx-w/2, h, zz);
+        const b = proj(lx+w/2, h, zz);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      /* حواف متوهجة نابضة */
+      const pulse = (Math.sin(gameTime*4)+1)*.5;
+      ctx.strokeStyle = `rgba(255,220,100,${.5+pulse*.4})`;
+      ctx.lineWidth = Math.max(1.5, (tl2.x-tl1.x)*0.025);
+      ctx.beginPath();
+      ctx.moveTo(tl1.x, tl1.y);
+      ctx.lineTo(tl2.x, tl2.y);
+      ctx.lineTo(tl3.x, tl3.y);
+      ctx.lineTo(tl4.x, tl4.y);
+      ctx.closePath();
+      ctx.stroke();
+    }
   } else {
     for(let zz=zn+1.2;zz<z2-1;zz+=2.4){
       const w1=proj(sideX,h*.78,zz),w2=proj(sideX,h*.78,zz+1.4),
@@ -310,6 +339,18 @@ function drawPlayer(){
   const hW=sliding?.8:1.75;
   const p=proj(player.x,player.y,PLAYER_Z);
   const sh=proj(player.x,currentFloorY,PLAYER_Z);
+
+  /* 🆕 هالة ذهبية على سطح القطار لما يكون اللاعب عليه */
+  if(currentFloorY > 0.5){
+    const grd = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, sh.s * 0.7);
+    grd.addColorStop(0, 'rgba(255,220,100,.35)');
+    grd.addColorStop(1, 'rgba(255,220,100,0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.ellipse(sh.x, sh.y, sh.s * 0.7, sh.s * 0.2, 0, 0, 7);
+    ctx.fill();
+  }
+
   ctx.fillStyle=`rgba(0,0,0,${.35*clamp(1-(player.y-currentFloorY)*.15,.2,1)})`;
   ctx.beginPath();
   ctx.ellipse(sh.x,sh.y,sh.s*.55*clamp(1-(player.y-currentFloorY)*.1,.5,1),sh.s*.13,0,0,7);
@@ -324,7 +365,7 @@ function drawPlayer(){
   ctx.translate(p.x,p.y-hp/2);
   if(state==='crash'||state==='over')ctx.rotate(player.spin);
 
-  /* 🛡️ تأثير الدرع: مفعل (ذهبي نابض) / جاهز (أزرق) / وميض بعد الامتصاص */
+  /* 🛡️ تأثير الدرع */
   if(shieldArmed||shieldCharges>0||shieldFlash>0){
     if(shieldArmed){
       const pulse=(Math.sin(gameTime*6)+1)*.5;
@@ -352,7 +393,7 @@ function drawPlayer(){
   if(shieldArmed){ctx.shadowColor='rgba(255,220,80,.9)';ctx.shadowBlur=22;}
   else if(magT>0){ctx.shadowColor='rgba(255,90,90,.9)';ctx.shadowBlur=18;}
   else if(jumpT>0){ctx.shadowColor='rgba(80,230,140,.9)';ctx.shadowBlur=18;}
-  else if(currentFloorY>0){ctx.shadowColor='rgba(255,200,80,.9)';ctx.shadowBlur=20;}
+  else if(currentFloorY>0){ctx.shadowColor='rgba(255,200,80,1)';ctx.shadowBlur=28;}
   ctx.filter=SKINS[selectedSkin]?.filter||'none';
   ctx.drawImage(img,-wp/2,-hp/2,wp,hp);
   ctx.filter='none';

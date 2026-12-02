@@ -52,13 +52,14 @@ function sparkle(x,y,col,n=7){
       life:rand(.35,.6),t:0,size:rand(2.5,5),col});}
 }
 
+/* 🆕 نافذة z و x أوسع لتحسين الصعود على القطار */
 function computeFloorY(){
   let gh = 0;
   for(const o of obstacles){
     if(o.type === 'train' && o.rideable){
       const zN = o.z, zF = o.z + o.len;
-      if(zF > PLAYER_Z - 0.4 && zN < PLAYER_Z + 0.4){
-        if(Math.abs(player.x - laneX(o.lane)) < 1.0){
+      if(zF > PLAYER_Z - 0.55 && zN < PLAYER_Z + 0.55){
+        if(Math.abs(player.x - laneX(o.lane)) < 1.15){
           if(player.y >= o.h - RIDE_TOLERANCE){
             gh = Math.max(gh, o.h);
           }
@@ -77,6 +78,7 @@ function reset(){
   magT=0;jumpT=0;shieldCharges=0;shieldFlash=0;shieldArmed=false;
   spawnDist=30;powerDist=250;
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
+  onTrainTime=0;trainBonusScore=0;trainStreak=0;       /* 🆕 تصفير قطار */
   obstacles=[];coins=[];powers=[];particles=[];
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
   player.queueSlide=false;player.air=false;player.spin=0;camX=0;
@@ -102,6 +104,10 @@ function crash(){
     sparkle(pp.x, pp.y, 'rgba(255,220,80,', 12);
     return;
   }
+  /* 🆕 كسر سلسلة القطارات عند الوقوع */
+  if(trainStreak > 1) toast(`❌ خسرت سلسلة ${trainStreak} قطارات`);
+  trainStreak = 0;
+
   state='crash'; crashT=0; flashA=.85; shakeT=.7;
   AudioSys.crash();
   if(store.vibrate&&navigator.vibrate)navigator.vibrate(150);
@@ -193,9 +199,6 @@ function update(dt){
   if(comboT>0){comboT-=dt;if(comboT<=0){coinCombo=0;comboMult=1;}}
   if(coinCombo>=3) comboMult = Math.min(1 + Math.floor(coinCombo/3)*0.5, 5);
 
-  const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
-  score = Math.floor((distance*3 + coinCount*20) * speedMult);
-
   if(magT>0)magT=Math.max(0,magT-dt);
   if(jumpT>0)jumpT=Math.max(0,jumpT-dt);
   if(shieldFlash>0)shieldFlash=Math.max(0,shieldFlash-dt);
@@ -222,15 +225,48 @@ function update(dt){
 
   if(distance>=spawnDist)spawnPattern();
 
+  /* ============ 🆕 منطق القطار ============ */
   currentFloorY = computeFloorY();
   const onTrainNow = currentFloorY > 0.5;
-  if(onTrainNow && !prevOnTrain){
-    AudioSys.land();
-    toast('⬆ صعدت القطار! واصل الجري');
-    const pp=proj(player.x,currentFloorY,PLAYER_Z);
-    sparkle(pp.x,pp.y,'rgba(255,210,90,',12);
+
+  if(onTrainNow){
+    onTrainTime += dt;
+    trainBonusScore = Math.floor(onTrainTime * TRAIN_BONUS_PER_SEC);
+
+    if(!prevOnTrain){
+      /* صعد للتو */
+      trainStreak++;
+      trainBonusScore += trainStreak * 10;
+      AudioSys.land();
+      if(trainStreak > 1){
+        toast(`⬆ قطار ${trainStreak} على التوالي! +${trainStreak*10} و+${TRAIN_BONUS_PER_SEC}/ث`);
+      } else {
+        toast(`⬆ صعدت القطار! +${TRAIN_BONUS_PER_SEC} نقطة/ثانية`);
+      }
+      const pp = proj(player.x, currentFloorY, PLAYER_Z);
+      sparkle(pp.x, pp.y, 'rgba(255,210,90,', 14);
+    }
+
+    /* وميض دوري خفيف كل 0.25 ثانية */
+    const prevTick = Math.floor((onTrainTime - dt) * 4);
+    const curTick = Math.floor(onTrainTime * 4);
+    if(curTick !== prevTick && particles.length < 250){
+      const pp = proj(player.x, currentFloorY + 0.05, PLAYER_Z);
+      sparkle(pp.x, pp.y, 'rgba(255,220,80,', 2);
+    }
+  } else {
+    if(prevOnTrain && onTrainTime > 0.5){
+      toast(`🏆 نزلت من القطار! مجموع مكافأة القطار: +${trainBonusScore} نقطة`);
+    }
+    onTrainTime = 0;
+    trainBonusScore = 0;
   }
   prevOnTrain = onTrainNow;
+
+  /* 🆕 حساب score بعد تحديث trainBonusScore */
+  const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
+  score = Math.floor((distance*3 + coinCount*20) * speedMult) + trainBonusScore;
+  /* ====================================== */
 
   if(player.y > currentFloorY + 0.01 || player.vy > 0){
     player.vy -= GRAV*dt;

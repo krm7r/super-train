@@ -116,11 +116,9 @@
     border-radius:30px; color:#ffe58a; background:rgba(255,202,55,.12);
     border:1px solid rgba(255,210,62,.35); font-weight:900; }
 
-  /* صف المحفظة (عملات + مفاتيح) */
   .wallet-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
   .wallet-row .wallet { margin:0; }
 
-  /* 🆕 شيب المضاعف الدائم */
   .perm-mult-chip { display:inline-flex; align-items:center; gap:6px;
     background:rgba(255,210,62,.15); border:1px solid rgba(255,210,62,.5);
     color:#ffd23e; font-weight:900; font-size:15px;
@@ -147,14 +145,12 @@
   .progress { height:8px; background:#263653; border-radius:20px; overflow:hidden; margin:8px 0; }
   .progress i { display:block; height:100%; background:linear-gradient(90deg,#35d98b,#64c9ff); border-radius:20px; }
 
-  /* 🆕 مهمة مكتملة */
   .mission.done {
     background:rgba(57,217,124,.1);
     border-color:rgba(57,217,124,.4);
   }
   .mission.done strong { color:#39d97c; }
 
-  /* 🆕 زر استلام مكافأة المجموعة */
   .claim-btn {
     width:100%;
     margin-top:10px;
@@ -171,7 +167,6 @@
   .claim-btn:hover { transform:translateY(-2px) scale(1.02); }
   .claim-btn:active { transform:translateY(2px); }
 
-  /* 🆕 حالة "تم الاستلام" */
   .claim-done {
     text-align:center;
     color:#39d97c;
@@ -182,10 +177,96 @@
     margin-top:10px;
   }
 
+  /* ═══════════════════ 🆕 Word Hunt ═══════════════════ */
+  /* شيب كلمة اليوم في شاشة البداية */
+  .word-hunt-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(80,50,140,.25);
+    border: 1px solid rgba(180,120,255,.45);
+    border-radius: 16px;
+    padding: 8px 14px;
+    margin: 8px auto;
+  }
+  .word-hunt-label {
+    color: #b478ff;
+    font-weight: 900;
+    font-size: 13px;
+  }
+  .letter-slot {
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    line-height: 26px;
+    text-align: center;
+    border-radius: 6px;
+    background: rgba(80,50,140,.5);
+    border: 1.5px solid rgba(180,120,255,.4);
+    color: rgba(200,180,255,.4);
+    font-weight: 900;
+    font-size: 15px;
+    transition: all .3s;
+  }
+  .letter-slot.got {
+    background: linear-gradient(135deg, #b478ff, #7a5cf0);
+    border-color: #ffe17a;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(180,120,255,.7);
+  }
+  .word-done {
+    color: #39d97c;
+    letter-spacing: 2px;
+  }
+
+  /* HUD في اللعب */
+  #wordHuntHud {
+    position: absolute;
+    top: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(80,50,140,.55);
+    border: 1px solid rgba(180,120,255,.5);
+    border-radius: 999px;
+    padding: 4px 10px;
+    pointer-events: none;
+    font-family: inherit;
+  }
+  #wordHuntHud:empty { display: none; }
+  .hud-letter-slot {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 4px;
+    background: rgba(80,50,140,.6);
+    border: 1px solid rgba(180,120,255,.4);
+    color: rgba(200,180,255,.5);
+    font-size: 11px;
+    font-weight: 900;
+    transition: all .3s;
+  }
+  .hud-letter-slot.got {
+    background: rgba(180,120,255,.85);
+    color: #fff;
+    border-color: #ffe17a;
+    box-shadow: 0 0 8px rgba(180,120,255,.6);
+  }
+  /* ═══════════════════════════════════════════════════ */
+
   @media(max-width:420px){
     .panel{padding:22px 18px;}
     .shop-grid{grid-template-columns:1fr 1fr;}
     .stat{min-width:112px;padding:5px 9px;}
+    .letter-slot{width:22px;height:22px;line-height:22px;font-size:13px;}
+    .hud-letter-slot{width:16px;height:16px;line-height:16px;font-size:10px;}
+    #wordHuntHud{top:80px;padding:3px 8px;}
   }
   .choice-row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0}
   .choice-btn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff;

@@ -214,6 +214,9 @@ function drawGround(sk){
 
 function fogAlpha(z){return clamp((FAR-z)/28,0,1);}
 
+/* ═══════════════════════════════════════════════════════════════
+   🆕 القطار المحسّن — pseudo-3D (جانب + سقف بتفاصيل)
+   ═══════════════════════════════════════════════════════════════ */
 function drawTrain(o){
   const lx=laneX(o.lane),w=1.86,h=o.h,z=o.z,z2=o.z+o.len;
   if(z2<1)return;
@@ -221,65 +224,136 @@ function drawTrain(o){
   ctx.globalAlpha=fogAlpha(z);
   const isRide = o.rideable;
   const col = isRide ? ['#f0b040','#a06818'] : assets.trainCols[o.img];
-  const ntl=proj(lx-w/2,h,zn),ntr=proj(lx+w/2,h,zn),
-        nbl=proj(lx-w/2,0,zn),ftl=proj(lx-w/2,h,z2),ftr=proj(lx+w/2,h,z2);
-  quad(ntl,ntr,ftr,ftl,col[1]);
-  const sideX=lx>camX?lx-w/2:lx+w/2;
-  const st1=proj(sideX,h,zn),st2=proj(sideX,h,z2),
-        sb2=proj(sideX,0,z2),sb1=proj(sideX,0,zn);
-  quad(st1,st2,sb2,sb1,col[1]);
 
-  if(isRide){
-    const op1=proj(sideX,h,zn),op2=proj(sideX,h,z2);
-    const op3=proj(sideX,h*.85,z2),op4=proj(sideX,h*.85,zn);
-    quad(op1,op2,op3,op4,'rgba(30,20,10,.6)');
+  /* زوايا الوجه الأمامي (تُستخدم للحسابات كلها) */
+  const ntl = proj(lx-w/2, h, zn);
+  const ntr = proj(lx+w/2, h, zn);
+  const nbl = proj(lx-w/2, 0, zn);
+  const ftr = proj(lx+w/2, h, z2);
+  const ftl = proj(lx-w/2, h, z2);
+  const iw = ntr.x - ntl.x;
+  const ih = nbl.y - ntl.y;
 
-    const tl1 = proj(lx-w/2, h, zn);
-    const tl2 = proj(lx+w/2, h, zn);
-    const tl3 = proj(lx+w/2, h, z2);
-    const tl4 = proj(lx-w/2, h, z2);
-    if(tl2.x - tl1.x > 1){
-      quad(tl1, tl2, tl3, tl4, 'rgba(240,180,80,.55)');
-      ctx.strokeStyle = 'rgba(150,90,30,.5)';
-      ctx.lineWidth = Math.max(1, (tl2.x-tl1.x)*0.02);
-      for(let zz=zn+1; zz<z2-0.5; zz+=1.8){
-        const a = proj(lx-w/2, h, zz);
-        const b = proj(lx+w/2, h, zz);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-      const pulse = (Math.sin(gameTime*4)+1)*.5;
-      ctx.strokeStyle = `rgba(255,220,100,${.5+pulse*.4})`;
-      ctx.lineWidth = Math.max(1.5, (tl2.x-tl1.x)*0.025);
-      ctx.beginPath();
-      ctx.moveTo(tl1.x, tl1.y); ctx.lineTo(tl2.x, tl2.y);
-      ctx.lineTo(tl3.x, tl3.y); ctx.lineTo(tl4.x, tl4.y);
-      ctx.closePath();
-      ctx.stroke();
+  /* ═══ 1) السقف (top face) — بلون القطار + تفاصيل ═══ */
+  const topBase = isRide ? 'rgba(240,180,80,.72)' : col[1];
+  quad(ntl, ntr, ftr, ftl, topBase);
+
+  if (iw > 1) {
+    /* خطوط طولية (panel lines) */
+    const panelCount = 4;
+    ctx.strokeStyle = isRide ? 'rgba(140,80,20,.55)' : 'rgba(0,0,0,.35)';
+    ctx.lineWidth = Math.max(1, iw * 0.015);
+    for (let i = 1; i < panelCount; i++) {
+      const x = lx - w/2 + w * i / panelCount;
+      const a = proj(x, h, zn);
+      const b = proj(x, h, z2);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
-  } else {
-    for(let zz=zn+1.2;zz<z2-1;zz+=2.4){
-      const w1=proj(sideX,h*.78,zz),w2=proj(sideX,h*.78,zz+1.4),
-            w3=proj(sideX,h*.45,zz+1.4),w4=proj(sideX,h*.45,zz);
-      quad(w1,w2,w3,w4,'rgba(20,30,60,.8)');
+
+    /* خطوط عرضية (ridges) */
+    const ridgeCount = Math.min(10, Math.max(2, Math.floor((z2 - zn) / 3)));
+    ctx.strokeStyle = isRide ? 'rgba(140,80,20,.45)' : 'rgba(0,0,0,.22)';
+    ctx.lineWidth = Math.max(1, iw * 0.012);
+    for (let i = 1; i < ridgeCount; i++) {
+      const zz = zn + (z2 - zn) * i / ridgeCount;
+      const a = proj(lx-w/2, h, zz);
+      const b = proj(lx+w/2, h, zz);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    /* highlight مركزي (انعكاس ضوء) */
+    const hlA = proj(lx, h, zn);
+    const hlB = proj(lx, h, z2);
+    ctx.strokeStyle = 'rgba(255,255,255,.24)';
+    ctx.lineWidth = Math.max(2, iw * 0.06);
+    ctx.beginPath(); ctx.moveTo(hlA.x, hlA.y); ctx.lineTo(hlB.x, hlB.y); ctx.stroke();
+
+    /* حواف السقف (للـ rideable ذهبية نابضة، للعادي بيضاء خفيفة) */
+    const pulse = (Math.sin(gameTime*4)+1)*.5;
+    ctx.strokeStyle = isRide ? `rgba(255,220,100,${.55+pulse*.4})` : 'rgba(255,255,255,.18)';
+    ctx.lineWidth = Math.max(1.5, iw * 0.025);
+    ctx.beginPath();
+    ctx.moveTo(ntl.x, ntl.y); ctx.lineTo(ntr.x, ntr.y);
+    ctx.lineTo(ftr.x, ftr.y); ctx.lineTo(ftl.x, ftl.y);
+    ctx.closePath(); ctx.stroke();
+  }
+
+  /* ═══ 2) الجانب (side face) — شرائح أفقية + نوافذ ═══ */
+  const sideX = lx > camX ? lx - w/2 : lx + w/2;
+  const st1 = proj(sideX, h, zn);
+  const st2 = proj(sideX, h, z2);
+
+  /* شرائح الجانب (من الأعلى للأسفل) */
+  const bands = isRide ? [
+    {y0: 1.00, y1: 0.85, color: 'rgba(60,40,20,.78)'},   // حافة السقف
+    {y0: 0.85, y1: 0.60, color: col[0]},                 // علوي فاتح
+    {y0: 0.60, y1: 0.30, color: col[1]},                 // وسط
+    {y0: 0.30, y1: 0.08, color: col[1]},                 // سفلي
+    {y0: 0.08, y1: 0.00, color: '#0a0a0f'},              // قاعدة داكنة
+  ] : [
+    {y0: 1.00, y1: 0.94, color: 'rgba(40,40,50,.9)'},    // شريط سقف
+    {y0: 0.94, y1: 0.74, color: col[0]},                 // علوي فاتح (بودي)
+    {y0: 0.74, y1: 0.36, color: 'rgba(18,28,55,.88)'},   // شريط نوافذ داكن
+    {y0: 0.36, y1: 0.12, color: col[1]},                 // سفلي غامق
+    {y0: 0.12, y1: 0.00, color: '#0a0a0f'},              // قاعدة/عجلات
+  ];
+
+  for (const band of bands) {
+    const a = proj(sideX, h*band.y0, zn);
+    const b = proj(sideX, h*band.y0, z2);
+    const c = proj(sideX, h*band.y1, z2);
+    const d = proj(sideX, h*band.y1, zn);
+    quad(a, b, c, d, band.color);
+  }
+
+  /* نوافذ تفصيلية (لغير rideable فقط) */
+  if (!isRide && (z2 - zn) > 4) {
+    const winY0 = 0.70, winY1 = 0.42;
+    const winCount = Math.max(2, Math.floor((z2 - zn) / 3));
+    const winSpan = (z2 - zn) / winCount;
+    for (let i = 0; i < winCount; i++) {
+      const zs = zn + i * winSpan + winSpan * 0.15;
+      const ze = zs + winSpan * 0.7;
+      const a = proj(sideX, h*winY0, zs);
+      const b = proj(sideX, h*winY0, ze);
+      const c = proj(sideX, h*winY1, ze);
+      const d = proj(sideX, h*winY1, zs);
+      quad(a, b, c, d, 'rgba(15,25,55,.95)');
+      /* لمعة النافذة */
+      const a2 = proj(sideX, h*(winY0 - 0.01), zs + winSpan*0.06);
+      const b2 = proj(sideX, h*(winY0 - 0.01), ze - winSpan*0.1);
+      const c2 = proj(sideX, h*(winY0 - 0.05), ze - winSpan*0.1);
+      const d2 = proj(sideX, h*(winY0 - 0.05), zs + winSpan*0.06);
+      quad(a2, b2, c2, d2, 'rgba(150,200,255,.42)');
     }
   }
 
-  const iw=ntr.x-ntl.x, ih=nbl.y-ntl.y;
-  if(iw>1&&ih>1){
+  /* highlight علوي على الجانب (انعكاس) */
+  const refA = proj(sideX, h*0.92, zn);
+  const refB = proj(sideX, h*0.92, z2);
+  const refC = proj(sideX, h*0.87, z2);
+  const refD = proj(sideX, h*0.87, zn);
+  quad(refA, refB, refC, refD, 'rgba(255,255,255,.18)');
+
+  /* ═══ 3) الوجه الأمامي (front face) — SVG كما هو ═══ */
+  if (iw > 1 && ih > 1) {
     const img = isRide ? assets.rideableTrain : assets.trains[o.img];
     ctx.drawImage(img, ntl.x, ntl.y, iw, ih);
-    if(!isRide){
-      ctx.fillStyle=['#ffd34e','#40c4d8','#e85b62'][o.img%3];
-      ctx.fillRect(ntl.x,ntl.y+ih*.16,iw,Math.max(2,ih*.035));
+    if (!isRide) {
+      ctx.fillStyle = ['#ffd34e','#40c4d8','#e85b62'][o.img%3];
+      ctx.fillRect(ntl.x, ntl.y + ih*0.16, iw, Math.max(2, ih*0.035));
     } else {
       const pulse = (Math.sin(gameTime*3)+1)*.5;
-      ctx.strokeStyle=`rgba(255,220,120,${pulse*.8})`;
-      ctx.lineWidth=Math.max(2,iw*.04);
+      ctx.strokeStyle = `rgba(255,220,120,${pulse*.8})`;
+      ctx.lineWidth = Math.max(2, iw*.04);
       ctx.strokeRect(ntl.x, ntl.y, iw, ih);
     }
   }
-  ctx.globalAlpha=1;
+
+  ctx.globalAlpha = 1;
 }
+/* ═══════════════════════════════════════════════════════════════ */
+
 function drawPlane(o){
   const p=proj(laneX(o.lane),1.8,Math.max(o.z,1.05)),sc=p.s*.85;
   ctx.save();
@@ -371,7 +445,6 @@ function drawPlayer(){
   const p=proj(player.x,player.y,PLAYER_Z);
   const sh=proj(player.x,currentFloorY,PLAYER_Z);
 
-  /* هالة ذهبية على سطح القطار */
   if(currentFloorY > 0.5){
     const grd = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, sh.s * 0.7);
     grd.addColorStop(0, 'rgba(255,220,100,.35)');
@@ -395,14 +468,12 @@ function drawPlayer(){
   ctx.save();
   ctx.translate(p.x,p.y-hp/2);
 
-  /* 🆕 تأثير تعثر: دوران خفيف */
   if(stumbleT > 0){
     const t = stumbleT / 0.45;
     ctx.rotate(Math.sin(t * 40) * 0.14 * t);
   }
   if(state==='crash'||state==='over')ctx.rotate(player.spin);
 
-  /* الدرع */
   if(shieldArmed||shieldCharges>0||shieldFlash>0){
     if(shieldArmed){
       const pulse=(Math.sin(gameTime*6)+1)*.5;
@@ -435,7 +506,6 @@ function drawPlayer(){
   ctx.drawImage(img,-wp/2,-hp/2,wp,hp);
   ctx.filter='none';
 
-  /* 🆕 red tint لو يتعثر */
   if(stumbleT > 0){
     const a = (stumbleT / 0.45) * 0.4;
     ctx.globalCompositeOperation = 'source-atop';

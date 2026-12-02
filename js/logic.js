@@ -44,7 +44,7 @@ function activateShield(){
   if(store.vibrate && navigator.vibrate) navigator.vibrate(30);
 }
 
-/* ═══════════════════ 🆕 Word Hunt ═══════════════════ */
+/* ═══════════════════ Word Hunt ═══════════════════ */
 function trySpawnWordLetter(z){
   const wh = store.wordHunt;
   if(wh.done) return;
@@ -91,7 +91,6 @@ function collectWordLetter(l){
     toast(`🔤 حصلت على حرف "${l.letter}" (${collectedCount}/${wh.word.length})`);
   }
 }
-/* ═══════════════════════════════════════════════════════════════ */
 
 function dust(n){
   const p=proj(player.x,currentFloorY,PLAYER_Z);
@@ -135,12 +134,11 @@ function reset(){
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
   onTrainTime=0;trainBonusScore=0;trainStreak=0;
   obstacles=[];coins=[];powers=[];particles=[];
-  wordLetters = [];   /* 🆕 تصفير أحرف Word Hunt */
+  wordLetters = [];
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
   player.queueSlide=false;player.air=false;player.spin=0;camX=0;
   initBuildings();
   addCoinLine(1,26,6);
-  /* 🆕 حرف أولي إن لم تكتمل الكلمة */
   if(Math.random() < 0.7) trySpawnWordLetter(60);
 }
 function startGame(){
@@ -303,7 +301,6 @@ function update(dt){
       c.z-=dt*10;
     }}
   for(const p of powers){p.z-=dz;p.ph+=dt*3;}
-  /* 🆕 تحريك أحرف Word Hunt */
   for(const l of wordLetters){ l.z-=dz; l.spin+=dt*4; }
   for(const b of buildings){b.z-=dz;
     if(b.z<-12){let mz=0;for(const o of buildings)if(o.side===b.side&&o.z>mz)mz=o.z;
@@ -312,12 +309,10 @@ function update(dt){
   obstacles=obstacles.filter(o=>o.z+(o.len||.6)>.8);
   coins=coins.filter(c=>c.z>.8&&!c.dead);
   powers=powers.filter(p=>p.z>.8&&!p.dead);
-  /* 🆕 فلترة الأحرف اللي خرجت من الشاشة */
   wordLetters = wordLetters.filter(l=>l.z>.8&&!l.dead);
 
   if(distance>=spawnDist)spawnPattern();
 
-  /* منطق القطار */
   currentFloorY = computeFloorY();
   const onTrainNow = currentFloorY > 0.5;
 
@@ -384,10 +379,12 @@ function update(dt){
     if(Math.abs(player.x-laneX(o.lane))>halfW+.36) continue;
 
     if(o.type==='train'){
+      /* 🆕 يمكن تخطي القطار لو اللاعب فوق hClear (مع الحذاء القافز) */
       if(o.rideable){
         if(player.y >= o.h - RIDE_TOLERANCE) continue;
         crash(); return;
       }
+      if(player.y >= o.hClear) continue;
       crash(); return;
     }
     if(o.type==='plane'){
@@ -395,7 +392,8 @@ function update(dt){
       continue;
     }
     if(o.type==='low' && pBot < o.h-.04){ crash(); return; }
-    if(o.type==='high' && pTop > 1.05){ crash(); return; }
+    /* 🆕 الحاجز العالي: يمكن تخطيه بالقفز العالي (pBot > 2.24) بدل الانزلاق */
+    if(o.type==='high' && pTop > 1.02 && pBot < 2.24){ crash(); return; }
   }
 
   const cr = magT>0 ? 1.3 : .78;
@@ -419,7 +417,6 @@ function update(dt){
       else{shieldCharges=Math.min(1,shieldCharges+1);toast('🛡️ درع جاهز — اضغط مرتين لتفعيله');}
     }
   }
-  /* 🆕 التقاط أحرف Word Hunt */
   for(const l of wordLetters){
     if(l.dead) continue;
     if(Math.abs(l.z-PLAYER_Z)<0.9 && Math.abs(l.x-player.x)<0.85 &&

@@ -24,7 +24,7 @@
     <div id="powerups">
       <div class="pu" id="magPu"><img id="magIco" alt=""><div class="bar"><div class="fill" id="magFill"></div></div></div>
       <div class="pu" id="jumpPu"><img id="shoeIco" alt=""><div class="bar"><div class="fill" id="jumpFill"></div></div></div>
-      <div class="pu" id="shieldPu"><span style="font-size:24px">🛡️</span><b>حماية واحدة</b></div>
+      <div class="pu" id="shieldPu"><span style="font-size:24px">🛡️</span><b>درع</b></div>
     </div>
   </div>
 
@@ -42,7 +42,10 @@
       <div class="sub">اجرٍ بلا نهاية… تجنّب القطارات واجمع الذهب!</div>
       <img id="charPreview" alt="البطل">
       <div><span class="best-chip">🏆 أفضل نتيجة: <span id="bestStart">0</span></span></div>
-      <div class="wallet">🪙 رصيدك: <span id="walletStart">0</span></div>
+      <div class="wallet-row">
+        <div class="wallet">🪙 رصيدك: <span id="walletStart">0</span></div>
+        <div class="wallet">🔑 مفاتيحك: <span id="keysStart">3</span></div>
+      </div>
       <div class="mission" style="margin:8px 0">
         <strong>⭐ مستوى اللاعب: <span id="levelStart">1</span></strong>
         <small>الخبرة: <span id="xpStart">0</span> / <span id="xpNeed">100</span></small>
@@ -95,7 +98,7 @@
       </div>
       <div class="continue-note" id="continueNote"></div>
       <div class="row">
-        <button class="btn alt" id="btnContinue">❤️ أكمل · 100 🪙</button>
+        <button class="btn alt" id="btnContinue">❤️ أكمل · 1 🔑</button>
         <button class="btn" id="btnRetry">↻ إعادة اللعب</button>
         <button class="btn alt" id="btnHome">🏠 القائمة</button>
       </div>

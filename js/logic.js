@@ -4,6 +4,9 @@
 /* 🛡️ الدرع المفعل يدويًا (بالضغط المزدوج) — يحمي من اصطدام واحد */
 let shieldArmed = false;
 
+/* 🎁 الصندوق الغامض المعلق (يُملأ عند نهاية الجولة، ويُستهلك بالفتح) */
+let pendingMysteryBox = null;
+
 function doJump(){
   if(state!=='play')return;
   if(player.y <= currentFloorY + 0.01){
@@ -12,7 +15,7 @@ function doJump(){
     jumpT>0?AudioSys.superJump():AudioSys.jump();
     dust(5);
     runJumps++;
-    updateMissionProgress('jumps', 1);   /* 🆕 تتبع مهمة القفز */
+    updateMissionProgress('jumps', 1);
   }
 }
 function doSlide(){
@@ -21,7 +24,7 @@ function doSlide(){
   else if(player.sliding<=0){
     player.sliding=SLIDE_TIME; AudioSys.slide(); dust(4);
     runSlides++;
-    updateMissionProgress('slides', 1);  /* 🆕 تتبع مهمة الانزلاق */
+    updateMissionProgress('slides', 1);
   }
 }
 function doLane(dir){
@@ -58,7 +61,6 @@ function sparkle(x,y,col,n=7){
       life:rand(.35,.6),t:0,size:rand(2.5,5),col});}
 }
 
-/* نافذة z و x أوسع لتحسين الصعود على القطار */
 function computeFloorY(){
   let gh = 0;
   for(const o of obstacles){
@@ -78,7 +80,8 @@ function computeFloorY(){
 
 function reset(){
   reviveCount=0; committedCoins=0; committedXP=0; runXP=0;
-  committedDistance=0; runJumps=0; runSlides=0;   /* 🆕 تصفير تتبع المهام */
+  committedDistance=0; runJumps=0; runSlides=0;
+  pendingMysteryBox = null;   /* 🎁 تصفير الصندوق */
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
@@ -120,6 +123,24 @@ function crash(){
   sparkle(p.x,p.y,'rgba(255,120,60,',14);
   sparkle(p.x,p.y,'rgba(220,220,220,',10);
 }
+
+/* 🎁 توليد صندوق غامض عشوائي */
+function rollMysteryBox(){
+  const r = Math.random();
+  if(r < 0.30){
+    const amount = irand(30, 100);
+    return {type:'coins', amount, icon:'🪙', label:`+${amount} عملة`};
+  } else if(r < 0.55){
+    const amount = irand(1, 3);
+    return {type:'keys', amount, icon:'🔑', label:`+${amount} مفتاح`};
+  } else if(r < 0.85){
+    const amount = irand(50, 150);
+    return {type:'xp', amount, icon:'⭐', label:`+${amount} XP`};
+  } else {
+    return {type:'shield', amount:1, icon:'🛡️', label:'درع حماية'};
+  }
+}
+
 function showOver(){
   state='over'; AudioSys.over();
   runXP = Math.floor(distance*.45 + coinCount*3);
@@ -131,7 +152,7 @@ function showOver(){
   committedCoins = coinCount;
   committedXP = runXP;
 
-  /* 🆕 تتبع المهام: المسافة + العملات + أطول مسافة */
+  /* تتبع المهام */
   const deltaDistance = Math.floor(distance) - committedDistance;
   if(deltaDistance > 0) updateMissionProgress('distance', deltaDistance);
   updateMissionProgress('maxDist', Math.floor(distance), true);
@@ -150,9 +171,17 @@ function showOver(){
   $('finalCoins').textContent=coinCount;
   $('finalBest').textContent=best.toLocaleString('en-US');
   $('newRecord').classList.toggle('on',isRec);
+
+  /* 🎁 Mystery Box — فرصة 30% بعد كل جولة */
+  pendingMysteryBox = null;
+  if(Math.random() < 0.30){
+    pendingMysteryBox = rollMysteryBox();
+  }
+
   $('overScreen').classList.remove('hidden');
   $('btnPause').classList.add('hidden');
   updateContinueBtn();
+  if(typeof showMysteryBoxUI === 'function') showMysteryBoxUI();
 }
 function updateContinueBtn(){
   const remaining = MAX_REVIVES - reviveCount;
@@ -239,7 +268,7 @@ function update(dt){
 
   if(distance>=spawnDist)spawnPattern();
 
-  /* ============ منطق القطار ============ */
+  /* منطق القطار */
   currentFloorY = computeFloorY();
   const onTrainNow = currentFloorY > 0.5;
 
@@ -251,7 +280,7 @@ function update(dt){
       trainStreak++;
       trainBonusScore += trainStreak * 10;
       AudioSys.land();
-      updateMissionProgress('trains', 1);   /* 🆕 تتبع مهمة القطارات */
+      updateMissionProgress('trains', 1);
       if(trainStreak > 1){
         toast(`⬆ قطار ${trainStreak} على التوالي! +${trainStreak*10} و+${TRAIN_BONUS_PER_SEC}/ث`);
       } else {
@@ -276,7 +305,7 @@ function update(dt){
   }
   prevOnTrain = onTrainNow;
 
-  /* 🆕 حساب score مع المضاعف الدائم */
+  /* حساب score مع المضاعف الدائم */
   const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
   const permMult = store.permanentMultiplier;
   score = Math.floor((distance*3 + coinCount*20) * speedMult * permMult) + trainBonusScore;

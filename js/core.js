@@ -29,7 +29,14 @@ const store={
   get xp(){return Math.max(0,+safeGet('mr_xp')||0);},
   set xp(v){safeSet('mr_xp',String(Math.max(0,Math.floor(v))));},
   get vibrate(){return safeGet('mr_vibrate')!=='0';},
-  set vibrate(v){safeSet('mr_vibrate',v?'1':'0');}
+  set vibrate(v){safeSet('mr_vibrate',v?'1':'0');},
+
+  /* 🔑 مفاتيح الاستكمال — تُستخدم لإنقاذ الجولة بعد الخسارة */
+  get keys(){
+    const v = safeGet('mr_keys');
+    return v === null ? 3 : Math.max(0, +v || 0);  // 3 مفاتيح افتراضية لأول مرة
+  },
+  set keys(v){ safeSet('mr_keys', String(Math.max(0, Math.floor(v)))); }
 };
 
 const AudioSys=(()=>{

@@ -6,6 +6,7 @@ let vignetteGrad=null;
 const LANE_W=2.0,PLAYER_Z=5.2,FAR=150,TRACK_HALF=3.3;
 const RIDE_TOLERANCE=0.48;
 const TRAIN_BONUS_PER_SEC=50;
+const TRAIN_CLEAR_H=1.7;   /* 🆕 ارتفاع التخطي فوق القطار بالحذاء */
 const laneX=l=>(l-1)*LANE_W;
 
 function resize(){
@@ -39,8 +40,6 @@ let distance=0,speed=BASE_SPEED,score=0,coinCount=0,coinCombo=0,comboT=0,comboMu
 let runPhase=0,gameTime=0,crashT=0,countT=0,countStep=-1,flashA=0;
 let magT=0,jumpT=0,shieldCharges=0,shieldFlash=0,spawnDist=0,powerDist=250;
 let obstacles=[],coins=[],powers=[],particles=[],buildings=[];
-
-/* 🆕 Word Hunt: أحرف اليوم على المسار */
 let wordLetters = [];
 
 let best=store.best;
@@ -48,12 +47,10 @@ let wallet=store.wallet, selectedSkin=store.skin;
 let reviveCount=0,committedCoins=0,committedXP=0,runXP=0;
 let currentFloorY=0, prevOnTrain=false;
 
-/* متغيرات القطار */
 let onTrainTime=0;
 let trainBonusScore=0;
 let trainStreak=0;
 
-/* تتبع المهام */
 let committedDistance=0;
 let runJumps=0;
 let runSlides=0;
@@ -92,7 +89,13 @@ function initBuildings(){
 function srand(seed){ const x=Math.sin(seed*127.1)*43758.5453; return x-Math.floor(x); }
 
 function addTrain(lane,z,len,rideable=false){
-  obstacles.push({type:'train',lane,z,len,h:rideable?1.4:2.75,img:irand(0,assets.trains.length-1),rideable});
+  obstacles.push({
+    type:'train',lane,z,len,
+    h:rideable?1.4:2.75,
+    hClear:rideable?1.4:TRAIN_CLEAR_H,   /* 🆕 ارتفاع التخطي */
+    img:irand(0,assets.trains.length-1),
+    rideable
+  });
   if(rideable){
     for(let i=3;i<len-3;i+=2.5) addCoin(lane, z+i, 1.4+0.65);
   }
@@ -144,7 +147,12 @@ function spawnPattern(){
 
   const obsIn=(l,zz)=>{ const t=Math.random();
     if(selectedStage==='sky'&&t<.55){addPlane(l,zz);}
-    else if(t<.42){const L=rand(8,14);addTrain(l,zz,L);len=Math.max(len,L);}
+    else if(t<.42){
+      /* 🆕 قطارات غير rideable أقصر عشان تنطاطى */
+      const L=rand(5,8);
+      addTrain(l,zz,L);
+      len=Math.max(len,L);
+    }
     else if(t<.72)addLow(l,zz); else addHigh(l,zz); };
 
   if(d<140||r<.28){
@@ -160,7 +168,8 @@ function spawnPattern(){
     lanes.forEach(l=>addHigh(l,z)); addCoinLine(choice(lanes),z-1,5);
   }else if(r<.9){
     const l=choice(lanes.filter(x=>x!==free));
-    const L=rand(10,14); addTrain(l,z,L); len=L;
+    const L=rand(6,9);   /* 🆕 أقصر */
+    addTrain(l,z,L); len=L;
     let cl=free;
     for(let i=0;i<8;i++){ addCoin(cl,z+i*2.4); if(i===3)cl=choice(lanes.filter(x=>x!==l)); }
   }else{
@@ -180,7 +189,6 @@ function spawnPattern(){
     addPower(free,z+rand(2,6),randomPower());
   }
 
-  /* 🆕 Word Hunt — فرصة 25% لإضافة حرف على المسار */
   if(typeof trySpawnWordLetter === 'function' && Math.random() < 0.25){
     trySpawnWordLetter(z + rand(-8, 8));
   }

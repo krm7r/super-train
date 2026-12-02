@@ -44,7 +44,6 @@ function activateShield(){
   if(store.vibrate && navigator.vibrate) navigator.vibrate(30);
 }
 
-/* ═══════════════════ Word Hunt ═══════════════════ */
 function trySpawnWordLetter(z){
   const wh = store.wordHunt;
   if(wh.done) return;
@@ -59,13 +58,8 @@ function trySpawnWordLetter(z){
   const idx = choice(available);
   const lane = irand(0, 2);
   wordLetters.push({
-    letter: wh.word[idx],
-    index: idx,
-    lane: lane,
-    x: laneX(lane),
-    z: z,
-    y: 1.2,
-    spin: rand(0, 6)
+    letter: wh.word[idx], index: idx, lane,
+    x: laneX(lane), z, y: 1.2, spin: rand(0, 6)
   });
 }
 
@@ -126,6 +120,7 @@ function reset(){
   reviveCount=0; committedCoins=0; committedXP=0; runXP=0;
   committedDistance=0; runJumps=0; runSlides=0;
   pendingMysteryBox = null;
+  stumbleCooldown = 0; stumbleT = 0;   /* 🆕 */
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
@@ -150,6 +145,28 @@ function startGame(){
   $('btnPause').classList.remove('hidden');
   $('count').classList.remove('hidden');
 }
+
+/* 🆕 تعثر بدل خسارة فورية */
+function stumble(){
+  if(stumbleCooldown > 0){
+    crash();
+    return;
+  }
+  stumbleCooldown = 1.5;
+  stumbleT = 0.45;
+  speed = Math.max(BASE_SPEED, speed * 0.6);
+  shakeT = 0.4;
+  flashA = 0.35;
+  AudioSys.stumble();
+  toast('⚠️ تعثرت! احترس');
+  if(store.vibrate && navigator.vibrate) navigator.vibrate(80);
+  /* دفعة بسيطة للخلف */
+  const laneC = laneX(player.lane);
+  if(Math.abs(player.x - laneC) < 0.1){
+    player.x += (player.lane === 2 ? -0.2 : 0.2);
+  }
+}
+
 function crash(){
   if(shieldArmed){
     shieldArmed = false; shieldFlash = 1.15;
@@ -172,18 +189,10 @@ function crash(){
 
 function rollMysteryBox(){
   const r = Math.random();
-  if(r < 0.30){
-    const amount = irand(30, 100);
-    return {type:'coins', amount, icon:'🪙', label:`+${amount} عملة`};
-  } else if(r < 0.55){
-    const amount = irand(1, 3);
-    return {type:'keys', amount, icon:'🔑', label:`+${amount} مفتاح`};
-  } else if(r < 0.85){
-    const amount = irand(50, 150);
-    return {type:'xp', amount, icon:'⭐', label:`+${amount} XP`};
-  } else {
-    return {type:'shield', amount:1, icon:'🛡️', label:'درع حماية'};
-  }
+  if(r < 0.30){ const amount = irand(30, 100); return {type:'coins', amount, icon:'🪙', label:`+${amount} عملة`}; }
+  else if(r < 0.55){ const amount = irand(1, 3); return {type:'keys', amount, icon:'🔑', label:`+${amount} مفتاح`}; }
+  else if(r < 0.85){ const amount = irand(50, 150); return {type:'xp', amount, icon:'⭐', label:`+${amount} XP`}; }
+  else return {type:'shield', amount:1, icon:'🛡️', label:'درع حماية'};
 }
 
 function showOver(){
@@ -191,11 +200,9 @@ function showOver(){
   runXP = Math.floor(distance*.45 + coinCount*3);
   const deltaCoins = coinCount - committedCoins;
   const deltaXP = runXP - committedXP;
-  wallet += deltaCoins;
-  store.wallet = wallet;
+  wallet += deltaCoins; store.wallet = wallet;
   store.xp = store.xp + deltaXP;
-  committedCoins = coinCount;
-  committedXP = runXP;
+  committedCoins = coinCount; committedXP = runXP;
 
   const deltaDistance = Math.floor(distance) - committedDistance;
   if(deltaDistance > 0) updateMissionProgress('distance', deltaDistance);
@@ -217,9 +224,7 @@ function showOver(){
   $('newRecord').classList.toggle('on',isRec);
 
   pendingMysteryBox = null;
-  if(Math.random() < 0.30){
-    pendingMysteryBox = rollMysteryBox();
-  }
+  if(Math.random() < 0.30) pendingMysteryBox = rollMysteryBox();
 
   $('overScreen').classList.remove('hidden');
   $('btnPause').classList.add('hidden');
@@ -253,6 +258,10 @@ function update(dt){
   if(shakeT>0){shakeT-=dt;shakeX=rand(-1,1)*shakeT*18;shakeY=rand(-1,1)*shakeT*12;}
   else{shakeX=shakeY=0;}
   if(flashA>0)flashA-=dt*1.6;
+
+  /* 🆕 tick التعثر */
+  if(stumbleCooldown > 0) stumbleCooldown = Math.max(0, stumbleCooldown - dt);
+  if(stumbleT > 0) stumbleT = Math.max(0, stumbleT - dt);
 
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];
     p.t+=dt; if(p.t>=p.life){particles.splice(i,1);continue;}
@@ -319,21 +328,16 @@ function update(dt){
   if(onTrainNow){
     onTrainTime += dt;
     trainBonusScore = Math.floor(onTrainTime * TRAIN_BONUS_PER_SEC);
-
     if(!prevOnTrain){
       trainStreak++;
       trainBonusScore += trainStreak * 10;
       AudioSys.land();
       updateMissionProgress('trains', 1);
-      if(trainStreak > 1){
-        toast(`⬆ قطار ${trainStreak} على التوالي! +${trainStreak*10} و+${TRAIN_BONUS_PER_SEC}/ث`);
-      } else {
-        toast(`⬆ صعدت القطار! +${TRAIN_BONUS_PER_SEC} نقطة/ثانية`);
-      }
+      if(trainStreak > 1) toast(`⬆ قطار ${trainStreak} على التوالي! +${trainStreak*10} و+${TRAIN_BONUS_PER_SEC}/ث`);
+      else toast(`⬆ صعدت القطار! +${TRAIN_BONUS_PER_SEC} نقطة/ثانية`);
       const pp = proj(player.x, currentFloorY, PLAYER_Z);
       sparkle(pp.x, pp.y, 'rgba(255,210,90,', 14);
     }
-
     const prevTick = Math.floor((onTrainTime - dt) * 4);
     const curTick = Math.floor(onTrainTime * 4);
     if(curTick !== prevTick && particles.length < 250){
@@ -349,9 +353,11 @@ function update(dt){
   }
   prevOnTrain = onTrainNow;
 
+  /* 🆕 score = distance × speed × permMult × skinBonus */
   const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
   const permMult = store.permanentMultiplier;
-  score = Math.floor((distance*3 + coinCount*20) * speedMult * permMult) + trainBonusScore;
+  const skinBonus = getSkinBonus(selectedSkin);
+  score = Math.floor((distance*3 + coinCount*20) * speedMult * permMult * skinBonus) + trainBonusScore;
 
   if(player.y > currentFloorY + 0.01 || player.vy > 0){
     player.vy -= GRAV*dt;
@@ -379,7 +385,6 @@ function update(dt){
     if(Math.abs(player.x-laneX(o.lane))>halfW+.36) continue;
 
     if(o.type==='train'){
-      /* 🆕 يمكن تخطي القطار لو اللاعب فوق hClear (مع الحذاء القافز) */
       if(o.rideable){
         if(player.y >= o.h - RIDE_TOLERANCE) continue;
         crash(); return;
@@ -391,9 +396,17 @@ function update(dt){
       if(pTop > 1.45 && pBot < 2.15){ crash(); return; }
       continue;
     }
-    if(o.type==='low' && pBot < o.h-.04){ crash(); return; }
-    /* 🆕 الحاجز العالي: يمكن تخطيه بالقفز العالي (pBot > 2.24) بدل الانزلاق */
-    if(o.type==='high' && pTop > 1.02 && pBot < 2.24){ crash(); return; }
+    /* 🆕 الحواجز: نص الـ lane = crash، حافة = تعثر */
+    if(o.type==='low' && pBot < o.h-.04){
+      const offset = Math.abs(player.x - laneX(o.lane));
+      if(offset < 0.45){ crash(); return; }
+      stumble(); return;
+    }
+    if(o.type==='high' && pTop > 1.02 && pBot < 2.24){
+      const offset = Math.abs(player.x - laneX(o.lane));
+      if(offset < 0.45){ crash(); return; }
+      stumble(); return;
+    }
   }
 
   const cr = magT>0 ? 1.3 : .78;

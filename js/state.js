@@ -6,7 +6,7 @@ let vignetteGrad=null;
 const LANE_W=2.0,PLAYER_Z=5.2,FAR=150,TRACK_HALF=3.3;
 const RIDE_TOLERANCE=0.48;
 const TRAIN_BONUS_PER_SEC=50;
-const TRAIN_CLEAR_H=1.7;   /* 🆕 ارتفاع التخطي فوق القطار بالحذاء */
+const TRAIN_CLEAR_H=1.7;
 const laneX=l=>(l-1)*LANE_W;
 
 function resize(){
@@ -55,12 +55,16 @@ let committedDistance=0;
 let runJumps=0;
 let runSlides=0;
 
+/* 🆕 Game Feel — تعثر بدل خسارة فورية */
+let stumbleCooldown = 0;   /* مدة الحماية بعد التعثر */
+let stumbleT = 0;          /* تأثير بصري متبقي */
+
 const SKINS=[
- {name:'العدّاء الأصلي',price:0,filter:'none',icon:'🧢'},
- {name:'النيون',price:120,filter:'hue-rotate(105deg) saturate(1.35)',icon:'🟢'},
- {name:'الناري',price:220,filter:'hue-rotate(315deg) saturate(1.5)',icon:'🔥'},
- {name:'الثلجي',price:350,filter:'hue-rotate(175deg) brightness(1.2)',icon:'❄️'},
- {name:'الذهبي',price:500,filter:'sepia(.8) saturate(1.8) hue-rotate(350deg)',icon:'👑'}
+ {name:'العدّاء الأصلي',price:0,  filter:'none',icon:'🧢',  maxLevel:5, upgradeCosts:[150,300,500,800]},
+ {name:'النيون',       price:120,filter:'hue-rotate(105deg) saturate(1.35)',icon:'🟢', maxLevel:5, upgradeCosts:[150,300,500,800]},
+ {name:'الناري',       price:220,filter:'hue-rotate(315deg) saturate(1.5)', icon:'🔥', maxLevel:5, upgradeCosts:[150,300,500,800]},
+ {name:'الثلجي',       price:350,filter:'hue-rotate(175deg) brightness(1.2)',icon:'❄️', maxLevel:5, upgradeCosts:[150,300,500,800]},
+ {name:'الذهبي',       price:500,filter:'sepia(.8) saturate(1.8) hue-rotate(350deg)',icon:'👑', maxLevel:5, upgradeCosts:[150,300,500,800]}
 ];
 const STAGES={egypt:{name:'شوارع مصر'},sky:{name:'فوق السحاب'},legend:{name:'مرحلة الأسطورة'}};
 const STAGE_DESCS={
@@ -92,7 +96,7 @@ function addTrain(lane,z,len,rideable=false){
   obstacles.push({
     type:'train',lane,z,len,
     h:rideable?1.4:2.75,
-    hClear:rideable?1.4:TRAIN_CLEAR_H,   /* 🆕 ارتفاع التخطي */
+    hClear:rideable?1.4:TRAIN_CLEAR_H,
     img:irand(0,assets.trains.length-1),
     rideable
   });
@@ -148,7 +152,6 @@ function spawnPattern(){
   const obsIn=(l,zz)=>{ const t=Math.random();
     if(selectedStage==='sky'&&t<.55){addPlane(l,zz);}
     else if(t<.42){
-      /* 🆕 قطارات غير rideable أقصر عشان تنطاطى */
       const L=rand(5,8);
       addTrain(l,zz,L);
       len=Math.max(len,L);
@@ -168,7 +171,7 @@ function spawnPattern(){
     lanes.forEach(l=>addHigh(l,z)); addCoinLine(choice(lanes),z-1,5);
   }else if(r<.9){
     const l=choice(lanes.filter(x=>x!==free));
-    const L=rand(6,9);   /* 🆕 أقصر */
+    const L=rand(6,9);
     addTrain(l,z,L); len=L;
     let cl=free;
     for(let i=0;i<8;i++){ addCoin(cl,z+i*2.4); if(i===3)cl=choice(lanes.filter(x=>x!==l)); }

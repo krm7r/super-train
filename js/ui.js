@@ -32,6 +32,7 @@ function updateHUD(){
 
 function refreshWallet(){
   wallet=store.wallet; $('walletStart').textContent=wallet;
+  if($('keysStart')) $('keysStart').textContent=store.keys;   // يشتغل تلقائيًا لما نضيف #keysStart
   const level=xpLevel(store.xp);
   const xpIn=store.xp-xpForLevel(level);
   const need=xpForLevel(level+1)-xpForLevel(level);
@@ -154,21 +155,24 @@ function togglePause(){
   else if(state==='pause'){state='play';lastT=performance.now();$('pauseScreen').classList.add('hidden');AudioSys.click();}
 }
 function continueRun(){
-  if(state!=='over'||reviveCount>=MAX_REVIVES||wallet<REVIVE_COST)return;
-  wallet-=REVIVE_COST; store.wallet=wallet;
+  if(state!=='over' || reviveCount>=MAX_REVIVES || store.keys<1) return;
+  store.keys = store.keys - 1;   // 🔑 استهلاك مفتاح واحد
   reviveCount++;
+
   obstacles=obstacles.filter(o=>o.z>PLAYER_Z+12);
   coins=coins.filter(c=>c.z>PLAYER_Z+3);
   powers=powers.filter(p=>p.z>PLAYER_Z+3);
   player.y=0; player.vy=0; player.sliding=0; player.lane=1; player.x=0;
   shieldFlash=2.2; flashA=.25;
   speed=Math.max(speed,BASE_SPEED);
+
   state='play';
   $('overScreen').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('btnPause').classList.remove('hidden');
   lastT=performance.now();
-  toast(`❤️ رجعت للجولة! (${reviveCount}/${MAX_REVIVES})`);
+
+  toast(`❤️ رجعت للجولة! (${reviveCount}/${MAX_REVIVES}) · مفاتيحك: ${store.keys} 🔑`);
   AudioSys.power();
   refreshWallet();
 }
@@ -199,4 +203,3 @@ function loop(now){
   render();
   if(state==='play'||state==='count'||state==='crash')updateHUD();
 }
-

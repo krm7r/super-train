@@ -4,8 +4,8 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 let W=0,H=0,dpr=1,focal=600,horizon=200,camH=3,camX=0;
 let vignetteGrad=null;
 const LANE_W=2.0,PLAYER_Z=5.2,FAR=150,TRACK_HALF=3.3;
-const RIDE_TOLERANCE=0.48;              /* 🆕 صعود أسهل على القطارات */
-const TRAIN_BONUS_PER_SEC=50;           /* 🆕 مكافأة النقاط لكل ثانية على السطح */
+const RIDE_TOLERANCE=0.48;
+const TRAIN_BONUS_PER_SEC=50;
 const laneX=l=>(l-1)*LANE_W;
 
 function resize(){
@@ -23,7 +23,6 @@ window.addEventListener('resize',resize); resize();
 
 let shakeT=0,shakeX=0,shakeY=0;
 
-/* إرجاع كائن جديد كل مرة (مهم لتفادي أخطاء المشاركة) */
 function proj(x,y,z){
   const s=focal/z;
   return {
@@ -46,9 +45,14 @@ let reviveCount=0,committedCoins=0,committedXP=0,runXP=0;
 let currentFloorY=0, prevOnTrain=false;
 
 /* 🆕 متغيرات القطار */
-let onTrainTime=0;      /* كم ثانية واللاعب على السطح */
-let trainBonusScore=0;  /* النقاط المتراكمة من مكافأة القطار */
-let trainStreak=0;      /* عدد القطارات المتتالية بدون وقوع */
+let onTrainTime=0;
+let trainBonusScore=0;
+let trainStreak=0;
+
+/* 🆕 متغيرات تتبع المهام (نمنع تكرار المسافة لو اللاعب استخدم continue) */
+let committedDistance=0;
+let runJumps=0;
+let runSlides=0;
 
 const SKINS=[
  {name:'العدّاء الأصلي',price:0,filter:'none',icon:'🧢'},

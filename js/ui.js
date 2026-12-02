@@ -3,7 +3,6 @@
 let lastScore=-1,lastCoins=-1,lastMult='',lastBest=-1,lastCombo=-1,lastShieldState='';
 let lastWordHuntSig='';
 
-/* ═══════════════════ 🆕 Word Hunt Display ═══════════════════ */
 function updateWordHuntDisplay(){
   const wh = store.wordHunt;
   if(!wh) return;
@@ -37,7 +36,6 @@ function updateWordHuntDisplay(){
     }
   }
 }
-/* ═══════════════════════════════════════════════════════════════ */
 
 function updateHUD(){
   if(score!==lastScore){$('score').textContent=score.toLocaleString('en-US');lastScore=score;}
@@ -45,7 +43,7 @@ function updateHUD(){
   const shownBest=Math.max(best,score);
   if(shownBest!==lastBest){$('best').textContent=shownBest.toLocaleString('en-US');lastBest=shownBest;}
 
-  const totalMult = (speed/BASE_SPEED) * store.permanentMultiplier;
+  const totalMult = (speed/BASE_SPEED) * store.permanentMultiplier * getSkinBonus(selectedSkin);
   const m='×'+totalMult.toFixed(1);
   if(m!==lastMult){$('mult').textContent=m;lastMult=m;}
 
@@ -76,7 +74,7 @@ function updateHUD(){
     lastShieldState = shieldState;
   }
 
-  updateWordHuntDisplay();   /* 🆕 */
+  updateWordHuntDisplay();
 }
 
 function refreshWallet(){
@@ -100,7 +98,7 @@ function refreshWallet(){
   if($('xpBar'))      $('xpBar').style.width=(xpIn/need*100)+'%';
   if($('walletShop')) $('walletShop').textContent=wallet;
 
-  updateWordHuntDisplay();   /* 🆕 */
+  updateWordHuntDisplay();
 }
 
 function showMysteryBoxUI(){
@@ -157,26 +155,106 @@ function openPanel(id){
   refreshWallet();
 }
 
+/* ═══════════════════ 🆕 المتجر مع الترقيات ═══════════════════ */
 function renderShop(){
-  $('shopGrid').innerHTML=SKINS.map((skin,i)=>{
-    const owned=store.owned.includes(i),active=selectedSkin===i;
-    const label=active?'مستخدمة':owned?'اختيار':`شراء · ${skin.price} 🪙`;
-    return `<div class="shop-card">
+  $('shopGrid').innerHTML = SKINS.map((skin, i) => {
+    const owned = store.owned.includes(i);
+    const active = selectedSkin === i;
+    const level = getSkinLevel(i);
+    const bonus = getSkinBonus(i);
+    const maxLevel = skin.maxLevel || 5;
+    const isMax = level >= maxLevel;
+    const levelColor = level >= 4 ? '#ffd23e' : level >= 2 ? '#b478ff' : '#9fb8da';
+
+    let actionHtml = '';
+
+    if(!owned){
+      actionHtml = `<button class="skin-buy-btn" data-skin="${i}" data-action="buy" ${wallet<skin.price?'disabled':''}>
+        شراء · ${skin.price} 🪙
+      </button>`;
+    } else {
+      /* سطر المستوى والبونص */
+      actionHtml = `<div class="skin-level-row">
+        <span class="skin-level-badge" style="color:${levelColor}">Lv.${level}/${maxLevel}</span>
+        <span class="skin-bonus">×${bonus.toFixed(1)}</span>
+      </div>`;
+
+      /* زر الترقية أو MAX */
+      if(!isMax){
+        const cost = skin.upgradeCosts[level-1];
+        const canAfford = wallet >= cost;
+        actionHtml += `<button class="skin-upgrade-btn" data-skin="${i}" data-action="upgrade" ${canAfford?'':'disabled'}>
+          ⬆ ترقية · ${cost} 🪙
+        </button>`;
+      } else {
+        actionHtml += `<div class="skin-max-badge">⭐ الحد الأقصى</div>`;
+      }
+
+      /* زر الاختيار أو شارة "مستخدمة" */
+      if(active){
+        actionHtml += `<div class="skin-active-badge">✓ مستخدمة</div>`;
+      } else {
+        actionHtml += `<button class="skin-select-btn" data-skin="${i}" data-action="select">اختيار</button>`;
+      }
+    }
+
+    return `<div class="shop-card ${active?'active-skin':''}">
       <div class="skin-preview" style="filter:${skin.filter}">${skin.icon}</div>
       <h3>${skin.name}</h3>
-      <p>${i===0?'الشخصية الأساسية':'مظهر جديد لشخصيتك'}</p>
-      <button data-skin="${i}" ${active?'disabled':''}>${label}</button>
+      ${actionHtml}
     </div>`;
   }).join('');
-  $('shopGrid').querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.skin,owned=store.owned;
-    if(owned.includes(i)){selectedSkin=i;store.skin=i;renderShop();return;}
-    if(wallet<SKINS[i].price){toast('عملاتك لا تكفي بعد!');return;}
-    wallet-=SKINS[i].price;store.wallet=wallet;owned.push(i);store.owned=owned;
-    selectedSkin=i;store.skin=i;
-    AudioSys.power();refreshWallet();renderShop();toast('🎉 تم فتح الشخصية!');
+
+  $('shopGrid').querySelectorAll('[data-action]').forEach(b=>{
+    b.onclick = () => {
+      const i = +b.dataset.skin;
+      const action = b.dataset.action;
+      if(action === 'buy')     buySkin(i);
+      else if(action === 'upgrade') upgradeSkin(i);
+      else if(action === 'select')  selectSkin(i);
+    };
   });
 }
+
+function buySkin(i){
+  const owned = store.owned;
+  if(owned.includes(i)) return;
+  const skin = SKINS[i];
+  if(wallet < skin.price){ toast('عملاتك لا تكفي!'); return; }
+  wallet -= skin.price; store.wallet = wallet;
+  owned.push(i); store.owned = owned;
+  selectedSkin = i; store.skin = i;
+  AudioSys.power();
+  refreshWallet();
+  renderShop();
+  toast(`🎉 تم فتح ${skin.name}!`);
+}
+
+function upgradeSkin(i){
+  if(!store.owned.includes(i)) return;
+  const skin = SKINS[i];
+  const level = getSkinLevel(i);
+  const maxLevel = skin.maxLevel || 5;
+  if(level >= maxLevel){ toast('⭐ الشخصية في الحد الأقصى!'); return; }
+  const cost = skin.upgradeCosts[level - 1];
+  if(wallet < cost){ toast(`تحتاج ${cost} عملة للترقية!`); return; }
+  wallet -= cost; store.wallet = wallet;
+  setSkinLevel(i, level + 1);
+  const newBonus = getSkinBonus(i);
+  AudioSys.power();
+  refreshWallet();
+  renderShop();
+  toast(`⬆ ${skin.name} → Lv.${level+1} · ×${newBonus.toFixed(1)}`);
+}
+
+function selectSkin(i){
+  if(!store.owned.includes(i)) return;
+  selectedSkin = i; store.skin = i;
+  AudioSys.click();
+  renderShop();
+  toast(`✅ ${SKINS[i].name} مستخدمة الآن`);
+}
+/* ═══════════════════════════════════════════════════════════════ */
 
 function renderMissions(){
   const mp = store.missionProgress;
@@ -336,6 +414,7 @@ function continueRun(){
   player.y=0; player.vy=0; player.sliding=0; player.lane=1; player.x=0;
   shieldArmed=false;
   shieldFlash=2.2; flashA=.25;
+  stumbleCooldown=0; stumbleT=0;
   speed=Math.max(speed,BASE_SPEED);
 
   pendingMysteryBox = null;

@@ -134,7 +134,7 @@ function spawnRideableTrain(){
   }
 }
 
-function spawnPattern(){
+(){
   const z=FAR,d=distance;
   const lanes=[0,1,2],free=choice(lanes);
   const r=Math.random();

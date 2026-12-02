@@ -13,6 +13,78 @@ function localDayKey(){const d=new Date();return `${d.getFullYear()}-${String(d.
 const safeGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 const safeSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 
+/* ═══════════════════ 🆕 نظام المهام اليومي 3×3 ═══════════════════ */
+/* كل يوم: 3 مجموعات × 3 مهام. كل مجموعة مكتملة ترفع المضاعف الدائم بـ 0.5 */
+const MISSION_SET_DEFS = [
+  /* المجموعة 1 — سهل */
+  [
+    {type:'distance', target:300, title:'عدّاء مبتدئ', desc:'اقطع 300 متر', reward:40},
+    {type:'coins',    target:20,  title:'جامع صغير', desc:'اجمع 20 عملة', reward:40},
+    {type:'jumps',    target:10,  title:'قافز', desc:'اقفز 10 مرات', reward:40}
+  ],
+  /* المجموعة 2 — متوسط */
+  [
+    {type:'distance', target:800, title:'عدّاء متمرس', desc:'اقطع 800 متر', reward:70},
+    {type:'slides',   target:20,  title:'منزلق محترف', desc:'انزلق 20 مرة', reward:70},
+    {type:'coins',    target:50,  title:'جامع ذهب', desc:'اجمع 50 عملة', reward:70}
+  ],
+  /* المجموعة 3 — صعب */
+  [
+    {type:'trains',   target:5,   title:'مستكشف القطارات', desc:'اصعد 5 قطارات', reward:120},
+    {type:'maxDist',  target:600, title:'عدّاء ماراثون', desc:'اقطع 600 متر في جولة واحدة', reward:120},
+    {type:'coins',    target:100, title:'ثري المدينة', desc:'اجمع 100 عملة', reward:120}
+  ]
+];
+
+function generateDailyMissions(day){
+  const sets = MISSION_SET_DEFS.map((set, setIdx) =>
+    set.map((def, i) => ({
+      id: `s${setIdx}_${i}_${def.type}`,
+      type: def.type,
+      target: def.target,
+      title: def.title,
+      desc: def.desc,
+      reward: def.reward,
+      progress: 0,
+      done: false
+    }))
+  );
+  const data = { day, sets, currentSet: 0, claimedSets: [] };
+  safeSet('mr_mission_progress', JSON.stringify(data));
+  return data;
+}
+
+/* تحديث تقدم مهمة — يُنادى من logic.js عند الأحداث */
+function updateMissionProgress(type, delta, isMax){
+  let mp;
+  try { mp = JSON.parse(safeGet('mr_mission_progress') || 'null'); } catch(e) { mp = null; }
+  if(!mp || mp.day !== localDayKey()) return;
+  if(mp.currentSet >= mp.sets.length) return;
+  const currentSet = mp.sets[mp.currentSet];
+  if(!currentSet) return;
+  let changed = false;
+  for(const task of currentSet){
+    if(task.type !== type) continue;
+    if(task.done) continue;
+    if(isMax){
+      if(delta > task.progress){
+        task.progress = Math.min(delta, task.target);
+        changed = true;
+      }
+    } else {
+      task.progress += delta;
+      changed = true;
+    }
+    if(task.progress >= task.target){
+      task.progress = task.target;
+      task.done = true;
+    }
+  }
+  if(changed) safeSet('mr_mission_progress', JSON.stringify(mp));
+}
+
+/* ═══════════════════════════════════════════════════════════════ */
+
 const store={
   get best(){ return +safeGet('mr_best')||0; },
   set best(v){ safeSet('mr_best',v); },
@@ -31,12 +103,34 @@ const store={
   get vibrate(){return safeGet('mr_vibrate')!=='0';},
   set vibrate(v){safeSet('mr_vibrate',v?'1':'0');},
 
-  /* 🔑 مفاتيح الاستكمال — تُستخدم لإنقاذ الجولة بعد الخسارة */
+  /* 🔑 مفاتيح الاستكمال */
   get keys(){
     const v = safeGet('mr_keys');
-    return v === null ? 3 : Math.max(0, +v || 0);  // 3 مفاتيح افتراضية لأول مرة
+    return v === null ? 3 : Math.max(0, +v || 0);
   },
-  set keys(v){ safeSet('mr_keys', String(Math.max(0, Math.floor(v)))); }
+  set keys(v){ safeSet('mr_keys', String(Math.max(0, Math.floor(v)))); },
+
+  /* ═══════════ 🆕 المضاعف الدائم ═══════════ */
+  get permanentMultiplier(){
+    return Math.max(1, +safeGet('mr_perm_mult') || 1);
+  },
+  set permanentMultiplier(v){
+    safeSet('mr_perm_mult', String(Math.max(1, +v)));
+  },
+
+  /* ═══════════ 🆕 تقدم المهام اليومي (3×3) ═══════════ */
+  get missionProgress(){
+    const today = localDayKey();
+    let mp;
+    try { mp = JSON.parse(safeGet('mr_mission_progress') || 'null'); } catch(e) { mp = null; }
+    if(!mp || mp.day !== today){
+      return generateDailyMissions(today);
+    }
+    return mp;
+  },
+  set missionProgress(v){
+    safeSet('mr_mission_progress', JSON.stringify(v));
+  }
 };
 
 const AudioSys=(()=>{

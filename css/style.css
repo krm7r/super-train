@@ -1,4 +1,4 @@
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#071426;
     font-family:"Segoe UI",Tahoma,Arial,sans-serif; touch-action:none; overscroll-behavior:none; }
   #stage { position:fixed; inset:0; }
@@ -115,6 +115,11 @@
   .wallet { display:inline-flex; gap:8px; align-items:center; margin:10px auto; padding:8px 15px;
     border-radius:30px; color:#ffe58a; background:rgba(255,202,55,.12);
     border:1px solid rgba(255,210,62,.35); font-weight:900; }
+
+  /* 🆕 صف المحفظة (عملات + مفاتيح) */
+  .wallet-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
+  .wallet-row .wallet { margin:0; }
+
   .feature-strip { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
   .feature-strip span { padding:6px 10px; border-radius:10px; background:rgba(83,160,255,.13); color:#c7e5ff; font-size:12px; }
   .modal-panel { width:min(94vw,560px); max-height:88vh; overflow:auto; }

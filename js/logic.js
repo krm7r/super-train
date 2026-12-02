@@ -11,12 +11,18 @@ function doJump(){
     player.vy=jumpT>0?SUPER_V:JUMP_V; player.air=true;
     jumpT>0?AudioSys.superJump():AudioSys.jump();
     dust(5);
+    runJumps++;
+    updateMissionProgress('jumps', 1);   /* 🆕 تتبع مهمة القفز */
   }
 }
 function doSlide(){
   if(state!=='play')return;
   if(player.y>currentFloorY+0.01){ player.vy=-22; player.queueSlide=true; }
-  else if(player.sliding<=0){ player.sliding=SLIDE_TIME; AudioSys.slide(); dust(4); }
+  else if(player.sliding<=0){
+    player.sliding=SLIDE_TIME; AudioSys.slide(); dust(4);
+    runSlides++;
+    updateMissionProgress('slides', 1);  /* 🆕 تتبع مهمة الانزلاق */
+  }
 }
 function doLane(dir){
   if(state!=='play')return;
@@ -52,7 +58,7 @@ function sparkle(x,y,col,n=7){
       life:rand(.35,.6),t:0,size:rand(2.5,5),col});}
 }
 
-/* 🆕 نافذة z و x أوسع لتحسين الصعود على القطار */
+/* نافذة z و x أوسع لتحسين الصعود على القطار */
 function computeFloorY(){
   let gh = 0;
   for(const o of obstacles){
@@ -72,13 +78,14 @@ function computeFloorY(){
 
 function reset(){
   reviveCount=0; committedCoins=0; committedXP=0; runXP=0;
+  committedDistance=0; runJumps=0; runSlides=0;   /* 🆕 تصفير تتبع المهام */
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
   magT=0;jumpT=0;shieldCharges=0;shieldFlash=0;shieldArmed=false;
   spawnDist=30;powerDist=250;
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
-  onTrainTime=0;trainBonusScore=0;trainStreak=0;       /* 🆕 تصفير قطار */
+  onTrainTime=0;trainBonusScore=0;trainStreak=0;
   obstacles=[];coins=[];powers=[];particles=[];
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
   player.queueSlide=false;player.air=false;player.spin=0;camX=0;
@@ -95,7 +102,6 @@ function startGame(){
   $('count').classList.remove('hidden');
 }
 function crash(){
-  /* 🛡️ الدرع المفعل يمتص الاصطدام */
   if(shieldArmed){
     shieldArmed = false; shieldFlash = 1.15;
     AudioSys.power(); toast('🛡️ الدرع امتص الاصطدام!');
@@ -104,7 +110,6 @@ function crash(){
     sparkle(pp.x, pp.y, 'rgba(255,220,80,', 12);
     return;
   }
-  /* 🆕 كسر سلسلة القطارات عند الوقوع */
   if(trainStreak > 1) toast(`❌ خسرت سلسلة ${trainStreak} قطارات`);
   trainStreak = 0;
 
@@ -125,11 +130,20 @@ function showOver(){
   store.xp = store.xp + deltaXP;
   committedCoins = coinCount;
   committedXP = runXP;
+
+  /* 🆕 تتبع المهام: المسافة + العملات + أطول مسافة */
+  const deltaDistance = Math.floor(distance) - committedDistance;
+  if(deltaDistance > 0) updateMissionProgress('distance', deltaDistance);
+  updateMissionProgress('maxDist', Math.floor(distance), true);
+  if(deltaCoins > 0) updateMissionProgress('coins', deltaCoins);
+  committedDistance = Math.floor(distance);
+
   const m=store.missions, today=localDayKey();
   if(m.day!==today){m.day=today;m.distance=0;m.coins=0;m.claimed=[];}
   m.distance=Math.max(m.distance||0,Math.floor(distance));
   m.coins=(m.coins||0)+deltaCoins;
   store.missions=m;
+
   const isRec=score>best;
   if(isRec){best=score;store.best=best;}
   $('finalScore').textContent=score.toLocaleString('en-US');
@@ -225,7 +239,7 @@ function update(dt){
 
   if(distance>=spawnDist)spawnPattern();
 
-  /* ============ 🆕 منطق القطار ============ */
+  /* ============ منطق القطار ============ */
   currentFloorY = computeFloorY();
   const onTrainNow = currentFloorY > 0.5;
 
@@ -234,10 +248,10 @@ function update(dt){
     trainBonusScore = Math.floor(onTrainTime * TRAIN_BONUS_PER_SEC);
 
     if(!prevOnTrain){
-      /* صعد للتو */
       trainStreak++;
       trainBonusScore += trainStreak * 10;
       AudioSys.land();
+      updateMissionProgress('trains', 1);   /* 🆕 تتبع مهمة القطارات */
       if(trainStreak > 1){
         toast(`⬆ قطار ${trainStreak} على التوالي! +${trainStreak*10} و+${TRAIN_BONUS_PER_SEC}/ث`);
       } else {
@@ -247,7 +261,6 @@ function update(dt){
       sparkle(pp.x, pp.y, 'rgba(255,210,90,', 14);
     }
 
-    /* وميض دوري خفيف كل 0.25 ثانية */
     const prevTick = Math.floor((onTrainTime - dt) * 4);
     const curTick = Math.floor(onTrainTime * 4);
     if(curTick !== prevTick && particles.length < 250){
@@ -263,10 +276,10 @@ function update(dt){
   }
   prevOnTrain = onTrainNow;
 
-  /* 🆕 حساب score بعد تحديث trainBonusScore */
+  /* 🆕 حساب score مع المضاعف الدائم */
   const speedMult = 1 + (speed-BASE_SPEED)/(MAX_SPEED-BASE_SPEED)*2;
-  score = Math.floor((distance*3 + coinCount*20) * speedMult) + trainBonusScore;
-  /* ====================================== */
+  const permMult = store.permanentMultiplier;
+  score = Math.floor((distance*3 + coinCount*20) * speedMult * permMult) + trainBonusScore;
 
   if(player.y > currentFloorY + 0.01 || player.vy > 0){
     player.vy -= GRAV*dt;

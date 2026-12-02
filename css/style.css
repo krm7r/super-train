@@ -116,9 +116,15 @@
     border-radius:30px; color:#ffe58a; background:rgba(255,202,55,.12);
     border:1px solid rgba(255,210,62,.35); font-weight:900; }
 
-  /* 🆕 صف المحفظة (عملات + مفاتيح) */
+  /* صف المحفظة (عملات + مفاتيح) */
   .wallet-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
   .wallet-row .wallet { margin:0; }
+
+  /* 🆕 شيب المضاعف الدائم */
+  .perm-mult-chip { display:inline-flex; align-items:center; gap:6px;
+    background:rgba(255,210,62,.15); border:1px solid rgba(255,210,62,.5);
+    color:#ffd23e; font-weight:900; font-size:15px;
+    padding:6px 16px; border-radius:999px; margin:8px auto; }
 
   .feature-strip { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
   .feature-strip span { padding:6px 10px; border-radius:10px; background:rgba(83,160,255,.13); color:#c7e5ff; font-size:12px; }
@@ -140,6 +146,41 @@
   .mission small { color:#b9c9e6; display:block; margin:5px 0; }
   .progress { height:8px; background:#263653; border-radius:20px; overflow:hidden; margin:8px 0; }
   .progress i { display:block; height:100%; background:linear-gradient(90deg,#35d98b,#64c9ff); border-radius:20px; }
+
+  /* 🆕 مهمة مكتملة */
+  .mission.done {
+    background:rgba(57,217,124,.1);
+    border-color:rgba(57,217,124,.4);
+  }
+  .mission.done strong { color:#39d97c; }
+
+  /* 🆕 زر استلام مكافأة المجموعة */
+  .claim-btn {
+    width:100%;
+    margin-top:10px;
+    background:linear-gradient(90deg,#ffe17a,#ffb347) !important;
+    color:#071426 !important;
+    font-weight:900 !important;
+    padding:12px !important;
+    font-size:15px !important;
+    border:0 !important;
+    border-radius:14px !important;
+    cursor:pointer;
+    animation:bob 1.5s infinite;
+  }
+  .claim-btn:hover { transform:translateY(-2px) scale(1.02); }
+  .claim-btn:active { transform:translateY(2px); }
+
+  /* 🆕 حالة "تم الاستلام" */
+  .claim-done {
+    text-align:center;
+    color:#39d97c;
+    font-weight:900;
+    padding:12px;
+    background:rgba(57,217,124,.1);
+    border-radius:12px;
+    margin-top:10px;
+  }
 
   @media(max-width:420px){
     .panel{padding:22px 18px;}

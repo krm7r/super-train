@@ -1,6 +1,43 @@
 'use strict';
 /* الواجهة: HUD، المتجر، المهام، الإعدادات، التحكم */
 let lastScore=-1,lastCoins=-1,lastMult='',lastBest=-1,lastCombo=-1,lastShieldState='';
+let lastWordHuntSig='';
+
+/* ═══════════════════ 🆕 Word Hunt Display ═══════════════════ */
+function updateWordHuntDisplay(){
+  const wh = store.wordHunt;
+  if(!wh) return;
+  const sig = wh.word + '|' + wh.collected.join('') + '|' + (wh.done?1:0);
+  if(sig === lastWordHuntSig) return;
+  lastWordHuntSig = sig;
+
+  const lettersHtml = wh.word.split('').map((c, i) =>
+    `<span class="letter-slot ${wh.collected[i]?'got':''}">${c}</span>`
+  ).join('');
+  const hudLettersHtml = wh.word.split('').map((c, i) =>
+    `<span class="hud-letter-slot ${wh.collected[i]?'got':''}">${c}</span>`
+  ).join('');
+
+  const startEl = $('wordHuntStart');
+  if(startEl){
+    if(wh.done){
+      startEl.innerHTML = `<span class="word-hunt-label">🔍 كلمة اليوم:</span> <b class="word-done">${wh.word}</b> ✅`;
+    } else {
+      startEl.innerHTML = `<span class="word-hunt-label">🔍 كلمة اليوم:</span> ${lettersHtml}`;
+    }
+  }
+
+  const hudEl = $('wordHuntHud');
+  if(hudEl){
+    if(wh.done){
+      hudEl.innerHTML = `<span style="color:#39d97c;font-weight:900;font-size:11px">✅ ${wh.word}</span>`;
+    } else {
+      const collected = wh.collected.filter(x => x).length;
+      hudEl.innerHTML = `<span style="color:#b478ff;font-weight:900;font-size:11px">🔍 ${collected}/${wh.word.length}</span> ${hudLettersHtml}`;
+    }
+  }
+}
+/* ═══════════════════════════════════════════════════════════════ */
 
 function updateHUD(){
   if(score!==lastScore){$('score').textContent=score.toLocaleString('en-US');lastScore=score;}
@@ -38,10 +75,11 @@ function updateHUD(){
     if(b) b.textContent = shieldState==='armed' ? 'مفعل!' : 'اضغط مرتين';
     lastShieldState = shieldState;
   }
+
+  updateWordHuntDisplay();   /* 🆕 */
 }
 
 function refreshWallet(){
-  /* 🎁 مكافأة يومية: +1 مفتاح أول مرة يوميًا */
   const today = localDayKey();
   if(safeGet('mr_daily_reward_day') !== today){
     safeSet('mr_daily_reward_day', today);
@@ -61,9 +99,10 @@ function refreshWallet(){
   if($('xpNeed'))     $('xpNeed').textContent=need;
   if($('xpBar'))      $('xpBar').style.width=(xpIn/need*100)+'%';
   if($('walletShop')) $('walletShop').textContent=wallet;
+
+  updateWordHuntDisplay();   /* 🆕 */
 }
 
-/* ═══════════════════ 🎁 Mystery Box ═══════════════════ */
 function showMysteryBoxUI(){
   const boxEl = $('mysteryBox');
   if(!boxEl) return;
@@ -109,7 +148,6 @@ function openMysteryBox(){
 }
 
 if($('boxOpenBtn')) $('boxOpenBtn').onclick = openMysteryBox;
-/* ═══════════════════════════════════════════════════════ */
 
 function openPanel(id){
   ['shopScreen','missionsScreen','settingsScreen'].forEach(x=>$(x).classList.add('hidden'));
@@ -140,7 +178,6 @@ function renderShop(){
   });
 }
 
-/* ═══════════════════ المهام اليومية 3×3 ═══════════════════ */
 function renderMissions(){
   const mp = store.missionProgress;
   const setIdx = mp.currentSet;
@@ -203,7 +240,7 @@ function claimMissionSet(setIdx){
   wallet += reward;
   store.wallet = wallet;
   store.permanentMultiplier = store.permanentMultiplier + 0.5;
-  store.keys = store.keys + 1;   /* 🆕 مفتاح إضافي */
+  store.keys = store.keys + 1;
   mp.claimedSets.push(setIdx);
   mp.currentSet = setIdx + 1;
   store.missionProgress = mp;
@@ -213,7 +250,6 @@ function claimMissionSet(setIdx){
   refreshWallet();
   renderMissions();
 }
-/* ═══════════════════════════════════════════════════════════════ */
 
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).classList.add('hidden')));
 $('stageChoices').querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{
@@ -302,7 +338,7 @@ function continueRun(){
   shieldFlash=2.2; flashA=.25;
   speed=Math.max(speed,BASE_SPEED);
 
-  pendingMysteryBox = null;   /* 🎁 إلغاء الصندوق عند الاستكمال */
+  pendingMysteryBox = null;
 
   state='play';
   $('overScreen').classList.add('hidden');

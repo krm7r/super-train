@@ -395,7 +395,7 @@ function drawPlayer(){
   ctx.save();
   ctx.translate(p.x,p.y-hp/2);
 
-  /* 🆕 تأثير تعثر: دوران خفيف + red tint overlay */
+  /* 🆕 تأثير تعثر: دوران خفيف */
   if(stumbleT > 0){
     const t = stumbleT / 0.45;
     ctx.rotate(Math.sin(t * 40) * 0.14 * t);

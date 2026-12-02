@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="مترو راش - لعبة جري ومغامرات في شوارع مصر والسماء وأرض الفراعنة">
+<title>مترو راش | Metro Rush</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="hudTop">
+      <div class="stat">⭐ <span id="score">0</span><small>النقاط</small></div>
+      <div class="stat"><img id="coinIco" alt=""> <span id="coins">0</span><small>العملات</small></div>
+      <div class="stat">🏆 <span id="best">0</span><small>الأفضل</small></div>
+    </div>
+    <div id="mult">×1.0</div>
+    <div id="combo"></div>
+    <div id="onTrainBadge">⬆ على القطار!</div>
+    <div id="powerups">
+      <div class="pu" id="magPu"><img id="magIco" alt=""><div class="bar"><div class="fill" id="magFill"></div></div></div>
+      <div class="pu" id="jumpPu"><img id="shoeIco" alt=""><div class="bar"><div class="fill" id="jumpFill"></div></div></div>
+      <div class="pu" id="shieldPu"><span style="font-size:24px">🛡️</span><b>حماية واحدة</b></div>
+    </div>
+  </div>
+
+  <div id="topBtns">
+    <button class="iconBtn" id="btnMute" title="الصوت" aria-label="الصوت">🔊</button>
+    <button class="iconBtn hidden" id="btnPause" title="إيقاف مؤقت" aria-label="إيقاف">⏸</button>
+  </div>
+
+  <div id="count" class="hidden"></div>
+  <div id="toast"></div>
+
+  <div class="screen" id="startScreen">
+    <div class="panel">
+      <div class="logo">🚇 مترو راش</div>
+      <div class="sub">اجرٍ بلا نهاية… تجنّب القطارات واجمع الذهب!</div>
+      <img id="charPreview" alt="البطل">
+      <div><span class="best-chip">🏆 أفضل نتيجة: <span id="bestStart">0</span></span></div>
+      <div class="wallet">🪙 رصيدك: <span id="walletStart">0</span></div>
+      <div class="mission" style="margin:8px 0">
+        <strong>⭐ مستوى اللاعب: <span id="levelStart">1</span></strong>
+        <small>الخبرة: <span id="xpStart">0</span> / <span id="xpNeed">100</span></small>
+        <div class="progress-line"><i id="xpBar"></i></div>
+      </div>
+      <div style="color:#cfe3ff;font-size:13px;font-weight:800">اختر العالم</div>
+      <div class="choice-row" id="stageChoices">
+        <button class="choice-btn active" data-stage="egypt">🇪🇬 شوارع مصر</button>
+        <button class="choice-btn" data-stage="sky">☁️ فوق السحاب</button>
+        <button class="choice-btn" data-stage="legend">𓂀 مرحلة الأسطورة</button>
+      </div>
+      <div class="stage-desc" id="stageDesc">شوارع القاهرة بقطاراتها وأضوائها الليلية</div>
+      <div style="color:#cfe3ff;font-size:13px;font-weight:800">مستوى الصعوبة</div>
+      <div class="choice-row" id="difficultyChoices">
+        <button class="choice-btn active" data-difficulty="easy">سهل</button>
+        <button class="choice-btn" data-difficulty="normal">متوسط</button>
+        <button class="choice-btn" data-difficulty="hard">صعب</button>
+        <button class="choice-btn" data-difficulty="legend">أسطوري</button>
+      </div>
+      <div class="feature-strip">
+        <span>🚆 قطارات للصعود</span>
+        <span>✈️ طائرات منخفضة</span>
+        <span>⚡ قدرات</span>
+        <span>🎯 مهام</span>
+      </div>
+      <div class="hints">
+        <div class="hint"><kbd>←</kbd><kbd>→</kbd> تغيير الحارة</div>
+        <div class="hint"><kbd>↑</kbd> قفز</div>
+        <div class="hint"><kbd>↓</kbd> انزلاق</div>
+        <div class="hint">📱 أو اسحب</div>
+      </div>
+      <br>
+      <button class="btn" id="btnStart">▶ ابدأ اللعب</button>
+      <div class="menu-actions">
+        <button class="mini-btn" id="btnShop">🛍️ المتجر</button>
+        <button class="mini-btn" id="btnMissions">🎯 المهام</button>
+        <button class="mini-btn" id="btnSettings">⚙️ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="overScreen">
+    <div class="panel">
+      <div class="goTitle">💥 انتهت الجولة!</div>
+      <div id="newRecord">🏆 رقم قياسي جديد!</div>
+      <div class="stats">
+        <div class="scard"><div class="v" id="finalScore">0</div><div class="k">النقاط</div></div>
+        <div class="scard"><div class="v" id="finalCoins">0</div><div class="k">العملات</div></div>
+        <div class="scard"><div class="v" id="finalBest">0</div><div class="k">الأفضل</div></div>
+      </div>
+      <div class="continue-note" id="continueNote"></div>
+      <div class="row">
+        <button class="btn alt" id="btnContinue">❤️ أكمل · 100 🪙</button>
+        <button class="btn" id="btnRetry">↻ إعادة اللعب</button>
+        <button class="btn alt" id="btnHome">🏠 القائمة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="shopScreen">
+    <div class="panel modal-panel">
+      <div class="modal-head"><h2>🛍️ متجر الأبطال</h2><button class="close-btn" data-close="shopScreen">×</button></div>
+      <div class="wallet">🪙 رصيدك: <span id="walletShop">0</span></div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="missionsScreen">
+    <div class="panel modal-panel">
+      <div class="modal-head"><h2>🎯 تحديات الجولة</h2><button class="close-btn" data-close="missionsScreen">×</button></div>
+      <p style="color:#bcd4f5">أنجز الأهداف واجمع مكافآت إضافية. تتجدد المهام عند بداية يوم جديد.</p>
+      <div id="missionsList"></div>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="settingsScreen">
+    <div class="panel">
+      <div class="modal-head"><h2>⚙️ الإعدادات</h2><button class="close-btn" data-close="settingsScreen">×</button></div>
+      <div class="mission">
+        <strong>الصوت</strong>
+        <small>تشغيل أو كتم المؤثرات الصوتية</small>
+        <button class="mini-btn" id="settingsMute">تبديل الصوت</button>
+      </div>
+      <div class="mission">
+        <strong>اهتزاز الهاتف</strong>
+        <small>اهتزاز خفيف عند الاصطدام</small>
+        <button class="mini-btn" id="settingsVibrate">تبديل الاهتزاز</button>
+      </div>
+      <p style="color:#9fb8da;font-size:12px">يتم حفظ إعداداتك على هذا الجهاز.</p>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="pauseScreen">
+    <div class="panel">
+      <div class="goTitle" style="color:#5aa2ff">⏸ إيقاف مؤقت</div>
+      <br>
+      <button class="btn" id="btnResume">▶ متابعة</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/state.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

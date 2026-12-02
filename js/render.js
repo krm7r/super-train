@@ -251,10 +251,8 @@ function drawTrain(o){
       ctx.strokeStyle = `rgba(255,220,100,${.5+pulse*.4})`;
       ctx.lineWidth = Math.max(1.5, (tl2.x-tl1.x)*0.025);
       ctx.beginPath();
-      ctx.moveTo(tl1.x, tl1.y);
-      ctx.lineTo(tl2.x, tl2.y);
-      ctx.lineTo(tl3.x, tl3.y);
-      ctx.lineTo(tl4.x, tl4.y);
+      ctx.moveTo(tl1.x, tl1.y); ctx.lineTo(tl2.x, tl2.y);
+      ctx.lineTo(tl3.x, tl3.y); ctx.lineTo(tl4.x, tl4.y);
       ctx.closePath();
       ctx.stroke();
     }
@@ -316,18 +314,13 @@ function drawCoin(c){
   ctx.drawImage(assets.coin,p.x-r*sx,p.y-r,r*2*sx,r*2);
   ctx.globalAlpha=1;
 }
-
-/* 🆕 رسم حرف Word Hunt */
 function drawWordLetter(l){
   const z = Math.max(l.z, 1.05);
   const yBob = l.y + Math.sin(gameTime*2 + l.spin) * 0.15;
   const p = proj(l.x, yBob, z);
   const r = 0.42 * p.s;
   if(r < 2) return;
-
   ctx.globalAlpha = fogAlpha(l.z);
-
-  /* هالة بنفسجية */
   const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.7);
   grd.addColorStop(0, 'rgba(180,120,255,.7)');
   grd.addColorStop(0.55, 'rgba(140,90,220,.35)');
@@ -336,22 +329,16 @@ function drawWordLetter(l){
   ctx.beginPath();
   ctx.arc(p.x, p.y, r * 1.7, 0, 7);
   ctx.fill();
-
-  /* دائرة خارجية نابضة */
   const pulse = (Math.sin(gameTime*4 + l.spin) + 1) * .5;
   ctx.strokeStyle = `rgba(200,150,255,${.75 + pulse*.25})`;
   ctx.lineWidth = Math.max(1.5, r * 0.1);
   ctx.beginPath();
   ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
   ctx.stroke();
-
-  /* دائرة داخلية */
   ctx.fillStyle = 'rgba(80,50,140,.88)';
   ctx.beginPath();
   ctx.arc(p.x, p.y, r * 0.82, 0, Math.PI * 2);
   ctx.fill();
-
-  /* الحرف */
   ctx.font = `bold ${Math.max(8, r * 1.3)}px Arial, sans-serif`;
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
@@ -360,7 +347,6 @@ function drawWordLetter(l){
   ctx.shadowBlur = 10;
   ctx.fillText(l.letter, p.x, p.y + 1);
   ctx.shadowBlur = 0;
-
   ctx.globalAlpha = 1;
 }
 
@@ -378,12 +364,14 @@ function drawPower(p){
   else ctx.drawImage(p.type==='magnet'?assets.magnet:assets.shoe,pp.x-s/2,pp.y-s/2,s,s);
   ctx.globalAlpha=1;
 }
+
 function drawPlayer(){
   const sliding=player.sliding>0&&player.y<=currentFloorY+.01;
   const hW=sliding?.8:1.75;
   const p=proj(player.x,player.y,PLAYER_Z);
   const sh=proj(player.x,currentFloorY,PLAYER_Z);
 
+  /* هالة ذهبية على سطح القطار */
   if(currentFloorY > 0.5){
     const grd = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, sh.s * 0.7);
     grd.addColorStop(0, 'rgba(255,220,100,.35)');
@@ -406,8 +394,15 @@ function drawPlayer(){
   const hp=hW*p.s,wp=hp*(img.width/img.height||1);
   ctx.save();
   ctx.translate(p.x,p.y-hp/2);
+
+  /* 🆕 تأثير تعثر: دوران خفيف + red tint overlay */
+  if(stumbleT > 0){
+    const t = stumbleT / 0.45;
+    ctx.rotate(Math.sin(t * 40) * 0.14 * t);
+  }
   if(state==='crash'||state==='over')ctx.rotate(player.spin);
 
+  /* الدرع */
   if(shieldArmed||shieldCharges>0||shieldFlash>0){
     if(shieldArmed){
       const pulse=(Math.sin(gameTime*6)+1)*.5;
@@ -439,6 +434,16 @@ function drawPlayer(){
   ctx.filter=SKINS[selectedSkin]?.filter||'none';
   ctx.drawImage(img,-wp/2,-hp/2,wp,hp);
   ctx.filter='none';
+
+  /* 🆕 red tint لو يتعثر */
+  if(stumbleT > 0){
+    const a = (stumbleT / 0.45) * 0.4;
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(255,50,50,${a})`;
+    ctx.fillRect(-wp/2, -hp/2, wp, hp);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   ctx.restore();
 }
 function drawParticles(){
@@ -482,7 +487,7 @@ function render(){
     else drawBarrier(o);
   }});
   for(const c of coins)list.push({z:c.z,f:()=>drawCoin(c)});
-  for(const l of wordLetters)list.push({z:l.z,f:()=>drawWordLetter(l)});   /* 🆕 */
+  for(const l of wordLetters)list.push({z:l.z,f:()=>drawWordLetter(l)});
   for(const p of powers)list.push({z:p.z,f:()=>drawPower(p)});
   list.push({z:PLAYER_Z,f:drawPlayer});
   list.sort((a,b)=>b.z-a.z);

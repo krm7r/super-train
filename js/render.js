@@ -230,19 +230,16 @@ function drawTrain(o){
   quad(st1,st2,sb2,sb1,col[1]);
 
   if(isRide){
-    /* 🆕 الجانب (شريط داكن يوحي بارتفاع السطح) */
     const op1=proj(sideX,h,zn),op2=proj(sideX,h,z2);
     const op3=proj(sideX,h*.85,z2),op4=proj(sideX,h*.85,zn);
     quad(op1,op2,op3,op4,'rgba(30,20,10,.6)');
 
-    /* 🆕 السطح (top face) — طبقة ذهبية + خطوط عرضية + حواف متوهجة */
     const tl1 = proj(lx-w/2, h, zn);
     const tl2 = proj(lx+w/2, h, zn);
     const tl3 = proj(lx+w/2, h, z2);
     const tl4 = proj(lx-w/2, h, z2);
     if(tl2.x - tl1.x > 1){
       quad(tl1, tl2, tl3, tl4, 'rgba(240,180,80,.55)');
-      /* خطوط عرضية */
       ctx.strokeStyle = 'rgba(150,90,30,.5)';
       ctx.lineWidth = Math.max(1, (tl2.x-tl1.x)*0.02);
       for(let zz=zn+1; zz<z2-0.5; zz+=1.8){
@@ -250,7 +247,6 @@ function drawTrain(o){
         const b = proj(lx+w/2, h, zz);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
-      /* حواف متوهجة نابضة */
       const pulse = (Math.sin(gameTime*4)+1)*.5;
       ctx.strokeStyle = `rgba(255,220,100,${.5+pulse*.4})`;
       ctx.lineWidth = Math.max(1.5, (tl2.x-tl1.x)*0.025);
@@ -320,6 +316,54 @@ function drawCoin(c){
   ctx.drawImage(assets.coin,p.x-r*sx,p.y-r,r*2*sx,r*2);
   ctx.globalAlpha=1;
 }
+
+/* 🆕 رسم حرف Word Hunt */
+function drawWordLetter(l){
+  const z = Math.max(l.z, 1.05);
+  const yBob = l.y + Math.sin(gameTime*2 + l.spin) * 0.15;
+  const p = proj(l.x, yBob, z);
+  const r = 0.42 * p.s;
+  if(r < 2) return;
+
+  ctx.globalAlpha = fogAlpha(l.z);
+
+  /* هالة بنفسجية */
+  const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.7);
+  grd.addColorStop(0, 'rgba(180,120,255,.7)');
+  grd.addColorStop(0.55, 'rgba(140,90,220,.35)');
+  grd.addColorStop(1, 'rgba(180,120,255,0)');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, r * 1.7, 0, 7);
+  ctx.fill();
+
+  /* دائرة خارجية نابضة */
+  const pulse = (Math.sin(gameTime*4 + l.spin) + 1) * .5;
+  ctx.strokeStyle = `rgba(200,150,255,${.75 + pulse*.25})`;
+  ctx.lineWidth = Math.max(1.5, r * 0.1);
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  /* دائرة داخلية */
+  ctx.fillStyle = 'rgba(80,50,140,.88)';
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, r * 0.82, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* الحرف */
+  ctx.font = `bold ${Math.max(8, r * 1.3)}px Arial, sans-serif`;
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(180,120,255,1)';
+  ctx.shadowBlur = 10;
+  ctx.fillText(l.letter, p.x, p.y + 1);
+  ctx.shadowBlur = 0;
+
+  ctx.globalAlpha = 1;
+}
+
 function drawPower(p){
   const z=Math.max(p.z,1.05),y=1.15+Math.sin(p.ph)*.15;
   const pp=proj(p.x,y,z),s=.95*pp.s;
@@ -340,7 +384,6 @@ function drawPlayer(){
   const p=proj(player.x,player.y,PLAYER_Z);
   const sh=proj(player.x,currentFloorY,PLAYER_Z);
 
-  /* 🆕 هالة ذهبية على سطح القطار لما يكون اللاعب عليه */
   if(currentFloorY > 0.5){
     const grd = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, sh.s * 0.7);
     grd.addColorStop(0, 'rgba(255,220,100,.35)');
@@ -365,7 +408,6 @@ function drawPlayer(){
   ctx.translate(p.x,p.y-hp/2);
   if(state==='crash'||state==='over')ctx.rotate(player.spin);
 
-  /* 🛡️ تأثير الدرع */
   if(shieldArmed||shieldCharges>0||shieldFlash>0){
     if(shieldArmed){
       const pulse=(Math.sin(gameTime*6)+1)*.5;
@@ -440,6 +482,7 @@ function render(){
     else drawBarrier(o);
   }});
   for(const c of coins)list.push({z:c.z,f:()=>drawCoin(c)});
+  for(const l of wordLetters)list.push({z:l.z,f:()=>drawWordLetter(l)});   /* 🆕 */
   for(const p of powers)list.push({z:p.z,f:()=>drawPower(p)});
   list.push({z:PLAYER_Z,f:drawPlayer});
   list.sort((a,b)=>b.z-a.z);

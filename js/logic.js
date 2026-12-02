@@ -1,5 +1,9 @@
 'use strict';
 /* حركة اللاعب + الاصطدام + تحديث اللعبة كل إطار */
+
+/* 🛡️ الدرع المفعل يدويًا (بالضغط المزدوج) — يحمي من اصطدام واحد */
+let shieldArmed = false;
+
 function doJump(){
   if(state!=='play')return;
   if(player.y <= currentFloorY + 0.01){
@@ -18,6 +22,21 @@ function doLane(dir){
   if(state!=='play')return;
   const nl=clamp(player.lane+dir,0,2);
   if(nl!==player.lane){ player.lane=nl; AudioSys.lane(); }
+}
+
+/* 🛡️ تفعيل الدرع يدويًا */
+function activateShield(){
+  if(state!=='play')return;
+  if(shieldArmed){ toast('🛡️ الدرع مفعل بالفعل!'); return; }
+  if(shieldCharges<=0){ toast('❌ لا يوجد درع — اجمع درعاً من المسار'); return; }
+  shieldCharges--;
+  shieldArmed = true;
+  shieldFlash = 2.0;
+  AudioSys.power();
+  const pp = proj(player.x, player.y + 1, PLAYER_Z);
+  sparkle(pp.x, pp.y, 'rgba(255,220,80,', 14);
+  toast('🛡️ الدرع مفعل! يحميك من اصطدام واحد');
+  if(store.vibrate && navigator.vibrate) navigator.vibrate(30);
 }
 
 function dust(n){
@@ -55,7 +74,8 @@ function reset(){
   legendPrizeDist=260; weather=choice(['clear','rain','fog','sunset']);
   distance=0; speed=BASE_SPEED*DIFFICULTIES[selectedDifficulty].speed;
   score=0; coinCount=0; coinCombo=0; comboT=0; comboMult=1;
-  magT=0;jumpT=0;shieldCharges=0;shieldFlash=0;spawnDist=30;powerDist=250;
+  magT=0;jumpT=0;shieldCharges=0;shieldFlash=0;shieldArmed=false;
+  spawnDist=30;powerDist=250;
   gameTime=0;flashA=0;shakeT=0;currentFloorY=0;prevOnTrain=false;
   obstacles=[];coins=[];powers=[];particles=[];
   player.lane=1;player.x=0;player.y=0;player.vy=0;player.sliding=0;
@@ -73,10 +93,13 @@ function startGame(){
   $('count').classList.remove('hidden');
 }
 function crash(){
-  if(shieldCharges>0){
-    shieldCharges--; shieldFlash=1.15;
-    AudioSys.power(); toast('🛡️ الدرع حماك!');
-    if(store.vibrate&&navigator.vibrate)navigator.vibrate(45);
+  /* 🛡️ الدرع المفعل يمتص الاصطدام */
+  if(shieldArmed){
+    shieldArmed = false; shieldFlash = 1.15;
+    AudioSys.power(); toast('🛡️ الدرع امتص الاصطدام!');
+    if(store.vibrate && navigator.vibrate) navigator.vibrate(45);
+    const pp = proj(player.x, player.y + 1, PLAYER_Z);
+    sparkle(pp.x, pp.y, 'rgba(255,220,80,', 12);
     return;
   }
   state='crash'; crashT=0; flashA=.85; shakeT=.7;
@@ -267,7 +290,7 @@ function update(dt){
       if(p.type==='magnet'){magT=PU_TIME;toast('🧲 مغناطيس العملات!');}
       else if(p.type==='shoe'){jumpT=PU_TIME;toast('👟 قفز عالي!');}
       else if(p.type==='artifact'){coinCount+=100;toast('𓂀 حصلت على الكنز الذهبي +100 عملة!');}
-      else{shieldCharges=Math.min(1,shieldCharges+1);toast('🛡️ درع حماية جاهز!');}
+      else{shieldCharges=Math.min(1,shieldCharges+1);toast('🛡️ درع جاهز — اضغط مرتين لتفعيله');}
     }
   }
   if(player.y<=currentFloorY+.01 && Math.random()<dt*8) dust(1);

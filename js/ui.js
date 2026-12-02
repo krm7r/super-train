@@ -8,7 +8,6 @@ function updateHUD(){
   const shownBest=Math.max(best,score);
   if(shownBest!==lastBest){$('best').textContent=shownBest.toLocaleString('en-US');lastBest=shownBest;}
 
-  /* 🆕 المضاعف الكلي = السرعة × المضاعف الدائم */
   const totalMult = (speed/BASE_SPEED) * store.permanentMultiplier;
   const m='×'+totalMult.toFixed(1);
   if(m!==lastMult){$('mult').textContent=m;lastMult=m;}
@@ -32,7 +31,6 @@ function updateHUD(){
   if(magT>0)$('magFill').style.width=(magT/PU_TIME*100)+'%';
   if(jumpT>0)$('jumpFill').style.width=(jumpT/PU_TIME*100)+'%';
 
-  /* 🛡️ حالة الدرع: جاهز (أزرق) / مفعل (ذهبي) */
   const shieldState = shieldArmed ? 'armed' : (shieldCharges>0 ? 'ready' : 'none');
   if(shieldState!==lastShieldState){
     $('shieldPu').classList.toggle('on', shieldState!=='none');
@@ -43,6 +41,14 @@ function updateHUD(){
 }
 
 function refreshWallet(){
+  /* 🎁 مكافأة يومية: +1 مفتاح أول مرة يوميًا */
+  const today = localDayKey();
+  if(safeGet('mr_daily_reward_day') !== today){
+    safeSet('mr_daily_reward_day', today);
+    store.keys = store.keys + 1;
+    setTimeout(()=>toast('🎁 مكافأة يومية: +1 مفتاح!'), 1200);
+  }
+
   wallet=store.wallet;
   if($('walletStart')) $('walletStart').textContent=wallet;
   if($('keysStart'))   $('keysStart').textContent=store.keys;
@@ -56,6 +62,54 @@ function refreshWallet(){
   if($('xpBar'))      $('xpBar').style.width=(xpIn/need*100)+'%';
   if($('walletShop')) $('walletShop').textContent=wallet;
 }
+
+/* ═══════════════════ 🎁 Mystery Box ═══════════════════ */
+function showMysteryBoxUI(){
+  const boxEl = $('mysteryBox');
+  if(!boxEl) return;
+  if(!pendingMysteryBox){
+    boxEl.classList.add('hidden');
+    return;
+  }
+  boxEl.classList.remove('hidden');
+  $('boxIcon').textContent = '🎁';
+  $('boxLabel').textContent = '🎁 صندوق غامض!';
+  $('boxReward').textContent = '';
+  $('boxReward').classList.remove('revealed');
+  $('boxOpenBtn').style.display = '';
+  $('boxOpenBtn').disabled = false;
+  $('boxOpenBtn').textContent = '✨ افتح الصندوق';
+}
+
+function openMysteryBox(){
+  if(!pendingMysteryBox) return;
+  const box = pendingMysteryBox;
+  AudioSys.power();
+
+  if(box.type === 'coins'){
+    wallet += box.amount;
+    store.wallet = wallet;
+  } else if(box.type === 'keys'){
+    store.keys = store.keys + box.amount;
+  } else if(box.type === 'xp'){
+    store.xp = store.xp + box.amount;
+  } else if(box.type === 'shield'){
+    shieldCharges = Math.min(1, shieldCharges + box.amount);
+  }
+
+  $('boxIcon').textContent = box.icon;
+  $('boxLabel').textContent = '✨ ربحت:';
+  $('boxReward').textContent = box.label;
+  $('boxReward').classList.add('revealed');
+  $('boxOpenBtn').style.display = 'none';
+
+  refreshWallet();
+  toast(`✨ ${box.label}`);
+  pendingMysteryBox = null;
+}
+
+if($('boxOpenBtn')) $('boxOpenBtn').onclick = openMysteryBox;
+/* ═══════════════════════════════════════════════════════ */
 
 function openPanel(id){
   ['shopScreen','missionsScreen','settingsScreen'].forEach(x=>$(x).classList.add('hidden'));
@@ -86,7 +140,7 @@ function renderShop(){
   });
 }
 
-/* ═══════════════════ 🆕 المهام اليومية 3×3 ═══════════════════ */
+/* ═══════════════════ المهام اليومية 3×3 ═══════════════════ */
 function renderMissions(){
   const mp = store.missionProgress;
   const setIdx = mp.currentSet;
@@ -123,13 +177,13 @@ function renderMissions(){
 
   if(allDone && !isClaimed){
     html += `<button class="mini-btn claim-btn" id="claimSetBtn">
-      🎁 استلام المكافأة · +${setReward} 🪙 · مضاعف ×+0.5
+      🎁 استلام · +${setReward} 🪙 · +1 🔑 · مضاعف ×+0.5
     </button>`;
   } else if(isClaimed){
     html += `<div class="claim-done">✅ تم استلام مكافأة هذه المجموعة</div>`;
   } else {
     html += `<div style="color:#9fb8da;font-size:12px;text-align:center;margin-top:10px">
-      أكمل الثلاثة لاستلام +${setReward} 🪙 ومضاعف ×0.5
+      أكمل الثلاثة لاستلام +${setReward} 🪙 و+1 🔑 ومضاعف ×0.5
     </div>`;
   }
 
@@ -149,12 +203,13 @@ function claimMissionSet(setIdx){
   wallet += reward;
   store.wallet = wallet;
   store.permanentMultiplier = store.permanentMultiplier + 0.5;
+  store.keys = store.keys + 1;   /* 🆕 مفتاح إضافي */
   mp.claimedSets.push(setIdx);
   mp.currentSet = setIdx + 1;
   store.missionProgress = mp;
 
   AudioSys.power();
-  toast(`🎉 +${reward} 🪙 · المضاعف الآن ×${store.permanentMultiplier.toFixed(1)}`);
+  toast(`🎉 +${reward} 🪙 · +1 🔑 · المضاعف ×${store.permanentMultiplier.toFixed(1)}`);
   refreshWallet();
   renderMissions();
 }
@@ -246,6 +301,8 @@ function continueRun(){
   shieldArmed=false;
   shieldFlash=2.2; flashA=.25;
   speed=Math.max(speed,BASE_SPEED);
+
+  pendingMysteryBox = null;   /* 🎁 إلغاء الصندوق عند الاستكمال */
 
   state='play';
   $('overScreen').classList.add('hidden');

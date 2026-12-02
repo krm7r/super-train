@@ -113,18 +113,19 @@ function showOver(){
 }
 function updateContinueBtn(){
   const remaining = MAX_REVIVES - reviveCount;
-  const canAfford = wallet >= REVIVE_COST;
+  const keys = store.keys;
+  const canAfford = keys >= 1;
   const canRevive = remaining > 0 && canAfford;
   $('btnContinue').disabled = !canRevive;
   if(remaining <= 0){
     $('continueNote').textContent = 'استنفدت كل فرص الاستكمال (5/5)';
     $('btnContinue').innerHTML = '❤️ لا مزيد من الفرص';
   } else if(!canAfford){
-    $('continueNote').textContent = `تحتاج ${REVIVE_COST} عملة للاستكمال (لديك ${wallet})`;
-    $('btnContinue').innerHTML = `❤️ أكمل · ${REVIVE_COST} 🪙 <small>(${reviveCount}/${MAX_REVIVES})</small>`;
+    $('continueNote').textContent = `تحتاج مفتاحاً واحداً للاستكمال (لديك ${keys} 🔑)`;
+    $('btnContinue').innerHTML = `❤️ أكمل · 1 🔑 <small>(${reviveCount}/${MAX_REVIVES})</small>`;
   } else {
-    $('continueNote').textContent = `فرص الاستكمال المتبقية: ${remaining}/${MAX_REVIVES} · كسبت ${runXP} XP`;
-    $('btnContinue').innerHTML = `❤️ أكمل · ${REVIVE_COST} 🪙 <small>(${reviveCount}/${MAX_REVIVES})</small>`;
+    $('continueNote').textContent = `فرص الاستكمال المتبقية: ${remaining}/${MAX_REVIVES} · كسبت ${runXP} XP · مفاتيحك: ${keys} 🔑`;
+    $('btnContinue').innerHTML = `❤️ أكمل · 1 🔑 <small>(${reviveCount}/${MAX_REVIVES})</small>`;
   }
 }
 function toast(msg){
@@ -162,7 +163,6 @@ function update(dt){
   }
   if(state!=='play')return;
 
-  // ✅ تسريع أفضل: BASE 13 + منحدر .015
   speed=Math.min(MAX_SPEED*DIFFICULTIES[selectedDifficulty].speed,(BASE_SPEED+distance*.015)*DIFFICULTIES[selectedDifficulty].speed);
   distance+=speed*dt;
   runPhase+=dt*speed*.85;
@@ -224,7 +224,6 @@ function update(dt){
   }
   if(player.sliding>0)player.sliding-=dt;
 
-  // تصادم Swept
   const pTop = player.y + (player.sliding>0 ? 0.8 : 1.75);
   const pBot = player.y;
   for(const o of obstacles){
@@ -273,4 +272,3 @@ function update(dt){
   }
   if(player.y<=currentFloorY+.01 && Math.random()<dt*8) dust(1);
 }
-
